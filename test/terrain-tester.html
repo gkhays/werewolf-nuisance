@@ -1131,12 +1131,46 @@
       ctx.globalAlpha = 1;
     }
 
-    function drawWolfActor(actor) {
+    function drawWolfSprite(actor) {
       if (actor.anim === 'death') {
         drawSheetFrame(images.werewolfDeath, actor.frame, DIR_ROW[actor.facing], actor.x, actor.y);
       } else {
         drawSheetFrame(images.werewolf, wolfSheetCol(actor), DIR_ROW[actor.facing], actor.x, actor.y);
       }
+    }
+
+    function drawPlayerAura(actor) {
+      const dx = Math.round((actor.x - camera.x) * SCALE);
+      const dy = Math.round((actor.y - camera.y) * SCALE);
+      const cx = dx + DRAW_SPRITE / 2;
+      const cy = dy + DRAW_SPRITE * 0.68;
+      const pulse = 0.86 + 0.14 * Math.sin(performance.now() / 340);
+      const strength = actor.dead ? 0.45 : 1;
+
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      const aura = ctx.createRadialGradient(cx, cy, DRAW_SPRITE * 0.08, cx, cy, DRAW_SPRITE * 0.72);
+      aura.addColorStop(0, `rgba(255, 226, 120, ${0.52 * pulse * strength})`);
+      aura.addColorStop(0.42, `rgba(255, 188, 52, ${0.3 * pulse * strength})`);
+      aura.addColorStop(1, 'rgba(232, 148, 28, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 2, DRAW_SPRITE * 0.64 * pulse, DRAW_SPRITE * 0.42 * pulse, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawWolfActor(actor) {
+      if (actor === wolf) {
+        drawPlayerAura(actor);
+        ctx.save();
+        ctx.shadowColor = actor.dead ? 'rgba(255, 196, 72, 0.5)' : 'rgba(255, 210, 80, 0.98)';
+        ctx.shadowBlur = actor.dead ? 10 : 18;
+        drawWolfSprite(actor);
+        drawWolfSprite(actor);
+        ctx.restore();
+      }
+      drawWolfSprite(actor);
     }
 
     function drawPilgrim(pilgrim) {

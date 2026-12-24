@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pixel-Art Sprite Animation Tester</title>
+  <style>
+    :root {
+      --bg: #181a1f;
+      --panel: #21252b;
+      --border: #333842;
+      --text: #e6e9ef;
+      --muted: #9aa2b1;
+      --accent: #61afef;
+      --accent-hover: #74baf2;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    header {
+      padding: 10px 16px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    header h1 {
+      font-size: 15px;
+      margin: 0;
+      font-weight: 600;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    main {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+    }
+
+    aside {
+      width: 300px;
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .group {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .group-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    label {
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    input[type="number"],
+    select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 4px 6px;
+      width: 82px;
+      font-size: 12px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    input[type="file"] {
+      font-size: 11px;
+      color: var(--muted);
+      width: 100%;
+    }
+
+    .row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .row > * { flex: 1; }
+
+    button {
+      background: #2c313c;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 6px 8px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+
+    button:hover { background: #373e4c; }
+
+    button.primary {
+      background: var(--accent);
+      color: #11161d;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    button.primary:hover { background: var(--accent-hover); }
+
+    .checkbox-label {
+      justify-content: flex-start;
+      cursor: pointer;
+    }
+
+    .stage-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .stage {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: auto;
+      padding: 24px;
+      position: relative;
+      background-image:
+        linear-gradient(45deg, #242830 25%, transparent 25%),
+        linear-gradient(-45deg, #242830 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #242830 75%),
+        linear-gradient(-45deg, transparent 75%, #242830 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+      background-color: #1b1e24;
+    }
+
+    .stage.bg-dark { background: #111216; }
+    .stage.bg-light { background: #e8eaef; }
+    .stage.bg-magenta { background: #ff00ff; }
+
+    canvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+      background: transparent;
+    }
+
+    .statusbar {
+      padding: 8px 14px;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .filmstrip {
+      display: flex;
+      gap: 6px;
+      padding: 8px 14px;
+      background: #1c1f25;
+      border-top: 1px solid var(--border);
+      overflow-x: auto;
+      min-height: 58px;
+      align-items: center;
+    }
+
+    .thumb {
+      border: 2px solid transparent;
+      border-radius: 4px;
+      padding: 2px;
+      background: #282c34;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .thumb.active { border-color: var(--accent); }
+
+    .thumb canvas {
+      box-shadow: none;
+      max-width: 40px;
+      max-height: 40px;
+    }
+
+    .thumb span {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    @media (max-width: 760px) {
+      main { flex-direction: column; }
+      aside {
+        width: 100%;
+        max-height: 42vh;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Pixel-Art Sprite Animation Tester</h1>
+    <div class="hint">Shortcuts: Space (Play/Pause) · ← / → (Step) · G (Grid)</div>
+  </header>
+
+  <main>
+    <aside>
+      <div class="group">
+        <div class="group-title">Input Mode</div>
+        <select id="inputMode" style="width: 100%;">
+          <option value="frames">Individual Frame Images</option>
+          <option value="sheet">Single Spritesheet</option>
+        </select>
+
+        <div id="framesControls">
+          <input id="framesInput" type="file" accept="image/*" multiple />
+        </div>
+
+        <div id="sheetControls" style="display: none; gap: 6px; flex-direction: column;">
+          <input id="sheetInput" type="file" accept="image/*" />
+          <label>Frame Width (px) <input id="frameW" type="number" min="1" value="32" /></label>
+          <label>Frame Height (px) <input id="frameH" type="number" min="1" value="32" /></label>
+          <label>Max Frames (0=all) <input id="maxFrames" type="number" min="0" value="0" /></label>
+          <button id="sliceBtn">Re-slice Sheet</button>
+        </div>
+
+        <button id="loadDemoBtn">Load Built-in Demo Sprite</button>
+      </div>
+
+      <div class="group">
+        <div class="group-title">Playback</div>
+        <div class="row">
+          <button id="prevBtn" title="Previous Frame (←)">⏮ Prev</button>
+          <button id="playBtn" class="primary" title="Play/Pause (Space)">Pause</button>
+          <button id="nextBtn" title="Next Frame (→)">Next ⏭</button>
+        </div>
+        <label>
+          FPS: <strong id="fpsVal">8</strong>
+        </label>
+        <input id="fpsSlider" type="range" min="1" max="60" value="8" />
+        <label class="checkbox-label">
+          <input id="loopToggle" type="checkbox" checked /> Loop animation
+        </label>
+      </div>
+
+      <div class="group">
+        <div class="group-title">Display & Overlays</div>
+        <label>
+          Zoom: <strong id="zoomVal">8x</strong>
+        </label>
+        <input id="zoomSlider" type="range" min="1" max="24" value="8" />
+        <label>
+          Background
+          <select id="bgSelect">
+            <option value="checker">Checkerboard</option>
+            <option value="dark">Dark</option>
+            <option value="light">Light</option>
+            <option value="magenta">Magenta</option>
+          </select>
+        </label>
+        <label class="checkbox-label">
+          <input id="gridToggle" type="checkbox" checked /> Pixel grid overlay (G)
+        </label>
+        <label class="checkbox-label">
+          <input id="crosshairToggle" type="checkbox" /> Center / pivot crosshair
+        </label>
+        <label class="checkbox-label">
+          <input id="onionToggle" type="checkbox" /> Onion skin (prev frame)
+        </label>
+      </div>
+    </aside>
+
+    <div class="stage-wrap">
+      <div id="stage" class="stage">
+        <canvas id="canvas"></canvas>
+      </div>
+      <div id="filmstrip" class="filmstrip"></div>
+      <div class="statusbar">
+        <span id="frameInfo">Frame: 0 / 0</span>
+        <span id="dimInfo">Size: —</span>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const inputMode = document.getElementById('inputMode');
+    const framesControls = document.getElementById('framesControls');
+    const sheetControls = document.getElementById('sheetControls');
+    const framesInput = document.getElementById('framesInput');
+    const sheetInput = document.getElementById('sheetInput');
+    const frameWInput = document.getElementById('frameW');
+    const frameHInput = document.getElementById('frameH');
+    const maxFramesInput = document.getElementById('maxFrames');
+    const sliceBtn = document.getElementById('sliceBtn');
+    const loadDemoBtn = document.getElementById('loadDemoBtn');
+
+    const prevBtn = document.getElementById('prevBtn');
+    const playBtn = document.getElementById('playBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const fpsSlider = document.getElementById('fpsSlider');
+    const fpsVal = document.getElementById('fpsVal');
+    const loopToggle = document.getElementById('loopToggle');
+
+    const zoomSlider = document.getElementById('zoomSlider');
+    const zoomVal = document.getElementById('zoomVal');
+    const bgSelect = document.getElementById('bgSelect');
+    const gridToggle = document.getElementById('gridToggle');
+    const crosshairToggle = document.getElementById('crosshairToggle');
+    const onionToggle = document.getElementById('onionToggle');
+
+    const stage = document.getElementById('stage');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const filmstrip = document.getElementById('filmstrip');
+    const frameInfo = document.getElementById('frameInfo');
+    const dimInfo = document.getElementById('dimInfo');
+
+    let frames = []; // Array of HTMLCanvasElement
+    let currentFrame = 0;
+    let isPlaying = true;
+    let lastSheetImg = null;
+    let lastTime = 0;
+    let accumulator = 0;
+
+    function loadImage(file) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          resolve(img);
+        };
+        img.onerror = reject;
+        img.src = url;
+      });
+    }
+
+    function setFrames(newFrames) {
+      frames = newFrames;
+      currentFrame = 0;
+      accumulator = 0;
+      buildFilmstrip();
+      render();
+    }
+
+    function buildFilmstrip() {
+      filmstrip.innerHTML = '';
+      frames.forEach((f, idx) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'thumb' + (idx === currentFrame ? ' active' : '');
+        const c = document.createElement('canvas');
+        const scale = Math.min(36 / f.width, 36 / f.height, 3);
+        c.width = Math.max(1, Math.round(f.width * scale));
+        c.height = Math.max(1, Math.round(f.height * scale));
+        const cctx = c.getContext('2d');
+        cctx.imageSmoothingEnabled = false;
+        cctx.drawImage(f, 0, 0, c.width, c.height);
+
+        const label = document.createElement('span');
+        label.textContent = idx + 1;
+        wrap.appendChild(c);
+        wrap.appendChild(label);
+        wrap.onclick = () => {
+          currentFrame = idx;
+          render();
+        };
+        filmstrip.appendChild(wrap);
+      });
+    }
+
+    function updateFilmstripActive() {
+      const thumbs = filmstrip.children;
+      for (let i = 0; i < thumbs.length; i++) {
+        thumbs[i].classList.toggle('active', i === currentFrame);
+      }
+    }
+
+    function sliceSheet(img) {
+      const fw = Math.max(1, parseInt(frameWInput.value, 10) || 1);
+      const fh = Math.max(1, parseInt(frameHInput.value, 10) || 1);
+      const maxF = Math.max(0, parseInt(maxFramesInput.value, 10) || 0);
+      const cols = Math.floor(img.width / fw);
+      const rows = Math.floor(img.height / fh);
+      const out = [];
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (maxF > 0 && out.length >= maxF) break;
+          const off = document.createElement('canvas');
+          off.width = fw;
+          off.height = fh;
+          const octx = off.getContext('2d');
+          octx.imageSmoothingEnabled = false;
+          octx.drawImage(img, c * fw, r * fh, fw, fh, 0, 0, fw, fh);
+          out.push(off);
+        }
+      }
+      setFrames(out);
+    }
+
+    function render() {
+      if (!frames.length) {
+        canvas.width = 0;
+        canvas.height = 0;
+        frameInfo.textContent = 'Frame: 0 / 0';
+        dimInfo.textContent = 'Size: —';
+        return;
+      }
+
+      const zoom = parseInt(zoomSlider.value, 10);
+      const frame = frames[currentFrame];
+      const w = frame.width;
+      const h = frame.height;
+
+      canvas.width = w * zoom;
+      canvas.height = h * zoom;
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Optional onion skin (previous frame)
+      if (onionToggle.checked && frames.length > 1) {
+        const prevIdx = (currentFrame - 1 + frames.length) % frames.length;
+        ctx.save();
+        ctx.globalAlpha = 0.3;
+        ctx.drawImage(frames[prevIdx], 0, 0, canvas.width, canvas.height);
+        ctx.restore();
+      }
+
+      // Current frame
+      ctx.drawImage(frame, 0, 0, canvas.width, canvas.height);
+
+      // Pixel grid overlay
+      if (gridToggle.checked && zoom >= 4) {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let x = 1; x < w; x++) {
+          const px = x * zoom + 0.5;
+          ctx.moveTo(px, 0);
+          ctx.lineTo(px, canvas.height);
+        }
+        for (let y = 1; y < h; y++) {
+          const py = y * zoom + 0.5;
+          ctx.moveTo(0, py);
+          ctx.lineTo(canvas.width, py);
+        }
+        ctx.stroke();
+      }
+
+      // Center / pivot crosshair
+      if (crosshairToggle.checked) {
+        ctx.strokeStyle = 'rgba(255, 80, 80, 0.75)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        const cx = Math.floor(canvas.width / 2) + 0.5;
+        const cy = Math.floor(canvas.height / 2) + 0.5;
+        ctx.moveTo(cx, 0);
+        ctx.lineTo(cx, canvas.height);
+        ctx.moveTo(0, cy);
+        ctx.lineTo(canvas.width, cy);
+        ctx.stroke();
+      }
+
+      frameInfo.textContent = `Frame: ${currentFrame + 1} / ${frames.length}`;
+      dimInfo.textContent = `Size: ${w}×${h}px (Display: ${canvas.width}×${canvas.height}px)`;
+      updateFilmstripActive();
+    }
+
+    function stepFrame(delta) {
+      if (!frames.length) return;
+      currentFrame = (currentFrame + delta + frames.length) % frames.length;
+      render();
+    }
+
+    function tick(now) {
+      if (!lastTime) lastTime = now;
+      const dt = (now - lastTime) / 1000;
+      lastTime = now;
+
+      if (isPlaying && frames.length > 1) {
+        const fps = parseInt(fpsSlider.value, 10);
+        const step = 1 / fps;
+        accumulator += dt;
+        while (accumulator >= step) {
+          accumulator -= step;
+          if (currentFrame + 1 >= frames.length) {
+            if (loopToggle.checked) {
+              currentFrame = 0;
+            } else {
+              isPlaying = false;
+              playBtn.textContent = 'Play';
+              accumulator = 0;
+              break;
+            }
+          } else {
+            currentFrame++;
+          }
+          render();
+        }
+      }
+      requestAnimationFrame(tick);
+    }
+
+    // Event bindings
+    inputMode.addEventListener('change', () => {
+      const isSheet = inputMode.value === 'sheet';
+      framesControls.style.display = isSheet ? 'none' : 'block';
+      sheetControls.style.display = isSheet ? 'flex' : 'none';
+    });
+
+    framesInput.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files).sort((a, b) =>
+        a.name.localeCompare(b.name, undefined, { numeric: true })
+      );
+      if (!files.length) return;
+      const loaded = await Promise.all(files.map(loadImage));
+      const canvases = loaded.map((img) => {
+        const c = document.createElement('canvas');
+        c.width = img.width;
+        c.height = img.height;
+        const cctx = c.getContext('2d');
+        cctx.imageSmoothingEnabled = false;
+        cctx.drawImage(img, 0, 0);
+        return c;
+      });
+      setFrames(canvases);
+    });
+
+    sheetInput.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      lastSheetImg = await loadImage(file);
+      sliceSheet(lastSheetImg);
+    });
+
+    sliceBtn.addEventListener('click', () => {
+      if (lastSheetImg) sliceSheet(lastSheetImg);
+    });
+
+    playBtn.addEventListener('click', () => {
+      isPlaying = !isPlaying;
+      playBtn.textContent = isPlaying ? 'Pause' : 'Play';
+    });
+
+    prevBtn.addEventListener('click', () => {
+      isPlaying = false;
+      playBtn.textContent = 'Play';
+      stepFrame(-1);
+    });
+
+    nextBtn.addEventListener('click', () => {
+      isPlaying = false;
+      playBtn.textContent = 'Play';
+      stepFrame(1);
+    });
+
+    fpsSlider.addEventListener('input', () => {
+      fpsVal.textContent = fpsSlider.value;
+    });
+
+    zoomSlider.addEventListener('input', () => {
+      zoomVal.textContent = `${zoomSlider.value}x`;
+      render();
+    });
+
+    bgSelect.addEventListener('change', () => {
+      stage.className = 'stage' + (bgSelect.value === 'checker' ? '' : ` bg-${bgSelect.value}`);
+    });
+
+    gridToggle.addEventListener('change', render);
+    crosshairToggle.addEventListener('change', render);
+    onionToggle.addEventListener('change', render);
+
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        playBtn.click();
+      } else if (e.code === 'ArrowLeft') {
+        prevBtn.click();
+      } else if (e.code === 'ArrowRight') {
+        nextBtn.click();
+      } else if (e.key.toLowerCase() === 'g') {
+        gridToggle.checked = !gridToggle.checked;
+        render();
+      }
+    });
+
+    // Built-in 16x16 bouncing slime demo sprite
+    function loadDemoSprite() {
+      const demo = [];
+      const squashFrames = [
+        { ox: 0, oy: 0, w: 10, h: 8 },
+        { ox: -1, oy: 1, w: 12, h: 7 },
+        { ox: -1, oy: -2, w: 10, h: 10 },
+        { ox: 0, oy: -4, w: 9, h: 9 },
+        { ox: 0, oy: -2, w: 10, h: 9 },
+        { ox: -1, oy: 2, w: 12, h: 6 },
+      ];
+      squashFrames.forEach((p) => {
+        const c = document.createElement('canvas');
+        c.width = 16;
+        c.height = 16;
+        const g = c.getContext('2d');
+        const x = Math.round((16 - p.w) / 2) + p.ox;
+        const y = 14 - p.h + p.oy;
+
+        // Shadow
+        g.fillStyle = 'rgba(0,0,0,0.28)';
+        g.fillRect(4, 14, 8, 1);
+
+        // Outline + body
+        g.fillStyle = '#1b3b2b';
+        g.fillRect(x, y + 1, p.w, p.h - 1);
+        g.fillRect(x + 1, y, p.w - 2, p.h);
+
+        g.fillStyle = '#4ad66d';
+        g.fillRect(x + 1, y + 1, p.w - 2, p.h - 2);
+
+        // Highlight
+        g.fillStyle = '#a3f7b5';
+        g.fillRect(x + 2, y + 2, 2, 2);
+
+        // Eyes
+        g.fillStyle = '#101820';
+        g.fillRect(x + 3, y + p.h - 4, 1, 2);
+        g.fillRect(x + p.w - 4, y + p.h - 4, 1, 2);
+
+        demo.push(c);
+      });
+      setFrames(demo);
+    }
+
+    loadDemoBtn.addEventListener('click', loadDemoSprite);
+
+    loadDemoSprite();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

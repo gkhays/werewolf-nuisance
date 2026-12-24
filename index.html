@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Werewolf sprite proof of concept</title>
+    <link rel="stylesheet" href="./src/styles/layers.css" />
+    <link rel="stylesheet" href="./src/styles/reset.css" />
+    <link rel="stylesheet" href="./src/styles/tokens.css" />
+    <link rel="stylesheet" href="./src/styles/global.css" />
+  </head>
+  <body class="page-home">
+    <header>
+      <h1>Werewolf sprite proof of concept</h1>
+    </header>
+    <main>
+      <h2>Local pages</h2>
+      <p>Serve this folder over HTTP. ES modules do not load from <code>file://</code>.</p>
+      <ul>
+        <li>
+          <a href="./terrain-tester.html">Terrain tester</a> — walk the map, fight pilgrims, grow a
+          pack.
+        </li>
+        <li>
+          <a href="./sprite-tester.html">Sprite tester</a> — play individual frames or a sliced
+          spritesheet.
+        </li>
+      </ul>
+      <p>
+        Game state lives in <code>src/features/terrain/terrain.state.js</code>. Sprite playback
+        state lives in <code>src/features/sprite-tester/sprite-tester.state.js</code>. Shared
+        drawing tokens are in <code>src/styles/tokens.css</code>.
+      </p>
+    </main>
+  </body>
+</html>

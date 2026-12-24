@@ -1,0 +1,20 @@
+@layer tokens {
+  :root {
+    --bg: #181a1f;
+    --panel: #21252b;
+    --border: #333842;
+    --text: #e6e9ef;
+    --muted: #9aa2b1;
+    --accent: #61afef;
+    --accent-hover: #74baf2;
+    --button: #2c313c;
+    --button-hover: #373e4c;
+    --stage: #070b14;
+    --canvas-bg: #000;
+    --shadow: 0 10px 36px rgba(0, 0, 0, 0.62);
+    --radius-sm: 4px;
+    --radius-md: 5px;
+    --radius-lg: 8px;
+    --font-ui: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  }
+}

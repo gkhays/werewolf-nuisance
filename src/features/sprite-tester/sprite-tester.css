@@ -1,0 +1,195 @@
+@layer components {
+  .sprite-tester main {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .sprite-tester aside {
+    width: 300px;
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    padding: 14px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .sprite-tester .group {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .sprite-tester .group-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .sprite-tester label {
+    font-size: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .sprite-tester input[type='number'],
+  .sprite-tester select {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 4px 6px;
+    width: 82px;
+    font-size: 12px;
+  }
+
+  .sprite-tester input[type='range'] {
+    width: 100%;
+    accent-color: var(--accent);
+  }
+
+  .sprite-tester input[type='file'] {
+    font-size: 11px;
+    color: var(--muted);
+    width: 100%;
+  }
+
+  .sprite-tester .row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .sprite-tester .row > * {
+    flex: 1;
+  }
+
+  .sprite-tester button {
+    padding: 6px 8px;
+    transition: background 0.12s;
+  }
+
+  .sprite-tester .checkbox-label {
+    justify-content: flex-start;
+    cursor: pointer;
+  }
+
+  .sprite-tester .stage-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .sprite-tester .stage {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: auto;
+    padding: 24px;
+    position: relative;
+    background-image:
+      linear-gradient(45deg, #242830 25%, transparent 25%),
+      linear-gradient(-45deg, #242830 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #242830 75%),
+      linear-gradient(-45deg, transparent 75%, #242830 75%);
+    background-size: 20px 20px;
+    background-position:
+      0 0,
+      0 10px,
+      10px -10px,
+      -10px 0;
+    background-color: #1b1e24;
+  }
+
+  .sprite-tester .stage.bg-dark {
+    background: #111216;
+  }
+
+  .sprite-tester .stage.bg-light {
+    background: #e8eaef;
+  }
+
+  .sprite-tester .stage.bg-magenta {
+    background: #ff00ff;
+  }
+
+  .sprite-tester canvas {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+    background: transparent;
+  }
+
+  .sprite-tester .filmstrip {
+    display: flex;
+    gap: 6px;
+    padding: 8px 14px;
+    background: #1c1f25;
+    border-top: 1px solid var(--border);
+    overflow-x: auto;
+    min-height: 58px;
+    align-items: center;
+  }
+
+  .sprite-tester .thumb {
+    border: 2px solid transparent;
+    border-radius: var(--radius-sm);
+    padding: 2px;
+    background: #282c34;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .sprite-tester .thumb.active {
+    border-color: var(--accent);
+  }
+
+  .sprite-tester .thumb canvas {
+    box-shadow: none;
+    max-width: 40px;
+    max-height: 40px;
+  }
+
+  .sprite-tester .thumb span {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .sprite-tester #inputMode {
+    width: 100%;
+  }
+
+  .sprite-tester #sheetControls {
+    display: none;
+    gap: 6px;
+    flex-direction: column;
+  }
+
+  @media (max-width: 760px) {
+    .sprite-tester main {
+      flex-direction: column;
+    }
+
+    .sprite-tester aside {
+      width: 100%;
+      max-height: 42vh;
+      border-right: none;
+      border-bottom: 1px solid var(--border);
+    }
+  }
+}

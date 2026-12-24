@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pixel-Art Sprite Animation Tester</title>
+    <link rel="stylesheet" href="./src/styles/layers.css" />
+    <link rel="stylesheet" href="./src/styles/reset.css" />
+    <link rel="stylesheet" href="./src/styles/tokens.css" />
+    <link rel="stylesheet" href="./src/styles/global.css" />
+    <link rel="stylesheet" href="./src/features/sprite-tester/sprite-tester.css" />
+  </head>
+  <body class="sprite-tester">
+    <header>
+      <h1>Pixel-Art Sprite Animation Tester</h1>
+      <div class="header-actions">
+        <div class="hint">Shortcuts: Space (Play/Pause) · ← / → (Step) · G (Grid)</div>
+        <a href="./index.html">Home</a>
+      </div>
+    </header>
+
+    <main>
+      <aside>
+        <div class="group">
+          <div class="group-title">Input Mode</div>
+          <select id="inputMode">
+            <option value="frames">Individual Frame Images</option>
+            <option value="sheet">Single Spritesheet</option>
+          </select>
+
+          <div id="framesControls">
+            <input id="framesInput" type="file" accept="image/*" multiple />
+          </div>
+
+          <div id="sheetControls">
+            <input id="sheetInput" type="file" accept="image/*" />
+            <label>Frame Width (px) <input id="frameW" type="number" min="1" value="32" /></label>
+            <label>Frame Height (px) <input id="frameH" type="number" min="1" value="32" /></label>
+            <label
+              >Max Frames (0=all) <input id="maxFrames" type="number" min="0" value="0"
+            /></label>
+            <button id="sliceBtn">Re-slice Sheet</button>
+          </div>
+
+          <button id="loadDemoBtn">Load Built-in Demo Sprite</button>
+        </div>
+
+        <div class="group">
+          <div class="group-title">Playback</div>
+          <div class="row">
+            <button id="prevBtn" title="Previous Frame (←)">⏮ Prev</button>
+            <button id="playBtn" class="primary" title="Play/Pause (Space)">Pause</button>
+            <button id="nextBtn" title="Next Frame (→)">Next ⏭</button>
+          </div>
+          <label> FPS: <strong id="fpsVal">8</strong> </label>
+          <input id="fpsSlider" type="range" min="1" max="60" value="8" />
+          <label class="checkbox-label">
+            <input id="loopToggle" type="checkbox" checked /> Loop animation
+          </label>
+        </div>
+
+        <div class="group">
+          <div class="group-title">Display & Overlays</div>
+          <label> Zoom: <strong id="zoomVal">8x</strong> </label>
+          <input id="zoomSlider" type="range" min="1" max="24" value="8" />
+          <label>
+            Background
+            <select id="bgSelect">
+              <option value="checker">Checkerboard</option>
+              <option value="dark">Dark</option>
+              <option value="light">Light</option>
+              <option value="magenta">Magenta</option>
+            </select>
+          </label>
+          <label class="checkbox-label">
+            <input id="gridToggle" type="checkbox" checked /> Pixel grid overlay (G)
+          </label>
+          <label class="checkbox-label">
+            <input id="crosshairToggle" type="checkbox" /> Center / pivot crosshair
+          </label>
+          <label class="checkbox-label">
+            <input id="onionToggle" type="checkbox" /> Onion skin (prev frame)
+          </label>
+        </div>
+      </aside>
+
+      <div class="stage-wrap">
+        <div id="stage" class="stage">
+          <canvas id="canvas"></canvas>
+        </div>
+        <div id="filmstrip" class="filmstrip"></div>
+        <div class="statusbar">
+          <span id="frameInfo">Frame: 0 / 0</span>
+          <span id="dimInfo">Size: —</span>
+        </div>
+      </div>
+    </main>
+
+    <script type="module" src="./src/features/sprite-tester/sprite-tester.main.js"></script>
+  </body>
+</html>

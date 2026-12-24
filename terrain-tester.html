@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Werewolf Terrain Tester</title>
+    <link rel="stylesheet" href="./src/styles/layers.css" />
+    <link rel="stylesheet" href="./src/styles/reset.css" />
+    <link rel="stylesheet" href="./src/styles/tokens.css" />
+    <link rel="stylesheet" href="./src/styles/global.css" />
+    <link rel="stylesheet" href="./src/features/terrain/terrain.css" />
+  </head>
+  <body class="terrain-tester">
+    <header>
+      <h1>Werewolf Terrain Tester</h1>
+      <div class="header-actions">
+        <div class="hint">W up · S down · A left · D right · Left click attack</div>
+        <a href="./index.html">Home</a>
+        <button type="button" id="restartBtn" class="primary">Restart</button>
+      </div>
+    </header>
+
+    <div class="stage">
+      <svg class="nightscape" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="nightSky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#070b16" />
+            <stop offset="55%" stop-color="#10182a" />
+            <stop offset="100%" stop-color="#0a1018" />
+          </linearGradient>
+          <radialGradient id="moonGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#f4edd0" stop-opacity="0.55" />
+            <stop offset="45%" stop-color="#d9d2ae" stop-opacity="0.16" />
+            <stop offset="100%" stop-color="#d9d2ae" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="moonFace" cx="38%" cy="34%" r="68%">
+            <stop offset="0%" stop-color="#f7f1d8" />
+            <stop offset="70%" stop-color="#e4dcb8" />
+            <stop offset="100%" stop-color="#c9c09a" />
+          </radialGradient>
+        </defs>
+        <rect width="1600" height="900" fill="url(#nightSky)" />
+        <circle cx="1488" cy="108" r="132" fill="url(#moonGlow)" />
+        <circle cx="1488" cy="108" r="54" fill="url(#moonFace)" />
+        <circle cx="1470" cy="94" r="8" fill="#cfc6a4" opacity="0.55" />
+        <circle cx="1504" cy="116" r="11" fill="#c4bb98" opacity="0.4" />
+        <circle cx="1478" cy="126" r="5" fill="#d2c9a6" opacity="0.45" />
+        <circle cx="1508" cy="90" r="4" fill="#d8d0ae" opacity="0.4" />
+        <g fill="#05070c">
+          <path
+            d="M0 900 V430 L22 478 L12 478 L38 404 L28 404 L56 328 L48 328 L74 404 L64 404 L90 478 L80 478 L102 430 V900 Z"
+          />
+          <path
+            d="M78 900 V470 L102 522 L92 522 L120 444 L110 444 L140 364 L132 364 L160 444 L150 444 L178 522 L168 522 L192 470 V900 Z"
+          />
+          <path
+            d="M1500 900 V300 L1524 352 L1514 352 L1542 274 L1532 274 L1562 196 L1554 196 L1582 274 L1572 274 L1600 352 V900 Z"
+          />
+          <path
+            d="M1418 900 V338 L1442 388 L1432 388 L1460 312 L1450 312 L1480 234 L1472 234 L1500 312 L1490 312 L1518 388 L1508 388 L1532 338 V900 Z"
+          />
+        </g>
+        <g fill="#03050a">
+          <path
+            d="M0 900 V868 L28 888 L18 888 L48 856 L38 856 L70 822 L62 822 L92 856 L82 856 L112 888 L102 888 L130 868 V900 Z"
+          />
+          <path
+            d="M108 900 V874 L134 892 L124 892 L152 862 L142 862 L172 830 L164 830 L192 862 L182 862 L210 892 L200 892 L226 874 V900 Z"
+          />
+          <path
+            d="M204 900 V866 L232 888 L222 888 L252 854 L242 854 L274 818 L266 818 L296 854 L286 854 L316 888 L306 888 L334 866 V900 Z"
+          />
+          <path
+            d="M312 900 V872 L338 890 L328 890 L356 860 L346 860 L376 826 L368 826 L396 860 L386 860 L414 890 L404 890 L430 872 V900 Z"
+          />
+          <path
+            d="M408 900 V864 L436 886 L426 886 L456 852 L446 852 L478 816 L470 816 L500 852 L490 852 L520 886 L510 886 L538 864 V900 Z"
+          />
+          <path
+            d="M516 900 V874 L542 892 L532 892 L560 862 L550 862 L580 828 L572 828 L600 862 L590 862 L618 892 L608 892 L634 874 V900 Z"
+          />
+          <path
+            d="M612 900 V868 L640 888 L630 888 L660 856 L650 856 L682 820 L674 820 L704 856 L694 856 L724 888 L714 888 L742 868 V900 Z"
+          />
+          <path
+            d="M720 900 V874 L746 892 L736 892 L764 862 L754 862 L784 830 L776 830 L804 862 L794 862 L822 892 L812 892 L838 874 V900 Z"
+          />
+          <path
+            d="M816 900 V866 L844 888 L834 888 L864 854 L854 854 L886 818 L878 818 L908 854 L898 854 L928 888 L918 888 L946 866 V900 Z"
+          />
+          <path
+            d="M924 900 V872 L950 890 L940 890 L968 860 L958 860 L988 826 L980 826 L1008 860 L998 860 L1026 890 L1016 890 L1042 872 V900 Z"
+          />
+          <path
+            d="M1020 900 V864 L1048 886 L1038 886 L1068 852 L1058 852 L1090 816 L1082 816 L1112 852 L1102 852 L1132 886 L1122 886 L1150 864 V900 Z"
+          />
+          <path
+            d="M1128 900 V874 L1154 892 L1144 892 L1172 862 L1162 862 L1192 828 L1184 828 L1212 862 L1202 862 L1230 892 L1220 892 L1246 874 V900 Z"
+          />
+          <path
+            d="M1224 900 V868 L1252 888 L1242 888 L1272 856 L1262 856 L1294 820 L1286 820 L1316 856 L1306 856 L1336 888 L1326 888 L1354 868 V900 Z"
+          />
+          <path
+            d="M1332 900 V874 L1358 892 L1348 892 L1376 862 L1366 862 L1396 830 L1388 830 L1416 862 L1406 862 L1434 892 L1424 892 L1450 874 V900 Z"
+          />
+          <path
+            d="M1428 900 V862 L1456 886 L1446 886 L1476 850 L1466 850 L1498 812 L1490 812 L1520 850 L1510 850 L1540 886 L1530 886 L1558 862 V900 Z"
+          />
+          <path d="M1536 900 V870 L1562 890 L1552 890 L1580 858 L1570 858 L1600 824 V900 Z" />
+        </g>
+      </svg>
+      <canvas id="view" width="1280" height="720" tabindex="0"></canvas>
+    </div>
+
+    <div class="statusbar">
+      <span id="status">Loading…</span>
+      <span id="help">Use WASD to move. Left-click the map to attack.</span>
+    </div>
+
+    <script type="module" src="./src/features/terrain/terrain.main.js"></script>
+  </body>
+</html>

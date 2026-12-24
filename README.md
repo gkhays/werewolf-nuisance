@@ -1,8 +1,64 @@
 # Werewolf sprite proof of concept
 
-Bipedal werewolf sprites for a three-quarter top-down game. Frames are 64×64 pixel art with a transparent background.
+Vanilla HTML/CSS/JS proof of concept for a three-quarter top-down werewolf game. Frames are 64×64 pixel art with a transparent background.
 
-The source wolf drawing is `assets/simple-wolf.png`. The finished set lives in `assets/werewolf/`.
+The source wolf drawing is `assets/concept/simple-wolf.png`. The finished set lives in `assets/werewolf/`.
+
+This repo is a zero-build static app. Pages live at the root and load ES modules from `src/`. Serve the folder over HTTP; `file://` cannot load modules or image assets reliably.
+
+## Layout
+
+```
+index.html                 Home page and entry links
+sprite-tester.html         Sprite animation tester
+terrain-tester.html        Playable terrain tester
+src/styles/                Reset, tokens, and shared layout
+src/features/              Sprite tester and terrain game modules
+src/lib/                   Pure helpers (geometry, keys, asset URLs)
+assets/                    Runtime sprites, terrain, and trees
+tools/                     Python scripts that build the art
+tests/                     Unit tests for lib and terrain state
+```
+
+Game state lives in `src/features/terrain/terrain.state.js`. Canvas drawing lives in `src/features/terrain/terrain.view.js`. Sprite playback state lives in `src/features/sprite-tester/sprite-tester.state.js`.
+
+## Run locally
+
+From the project root:
+
+```powershell
+npm start
+```
+
+Or, without npm scripts:
+
+```powershell
+python -m http.server 8765
+```
+
+Then open:
+
+- [http://127.0.0.1:8765/](http://127.0.0.1:8765/)
+- [http://127.0.0.1:8765/terrain-tester.html](http://127.0.0.1:8765/terrain-tester.html)
+- [http://127.0.0.1:8765/sprite-tester.html](http://127.0.0.1:8765/sprite-tester.html)
+
+Leave the server running while you use a page. Stop it with `Ctrl+C`.
+
+If something is still listening on port 8765:
+
+```powershell
+Get-NetTCPConnection -LocalPort 8765 -State Listen |
+  ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }
+```
+
+## Scripts
+
+```powershell
+npm test
+npm run lint
+npm run format
+npm run format:check
+```
 
 ## Sprite set
 
@@ -17,11 +73,11 @@ Directions are down, up, left, and right. Individual frames are named like `idle
 The packed sheet is `assets/werewolf/werewolf-sheet.png` (640×256). It is 10 columns by 4 rows of 64×64 frames:
 
 | Row | Direction |
-| --- | --- |
-| 1 | Down |
-| 2 | Up |
-| 3 | Left |
-| 4 | Right |
+| --- | --------- |
+| 1   | Down      |
+| 2   | Up        |
+| 3   | Left      |
+| 4   | Right     |
 
 Columns, left to right: idle 0–1, walk 0–3, attack 0–3.
 
@@ -29,23 +85,7 @@ A scaled overview is in `assets/werewolf/werewolf-sheet-preview.png`.
 
 ## Sprite tester
 
-`test/sprite-tester.html` plays individual frames or a sliced spritesheet. Serve the project over HTTP so the page can load the PNG files.
-
-### Start
-
-From the project root:
-
-```powershell
-python3.13 -m http.server 8765
-```
-
-If `python3.13` is not on your PATH, use `python` or `py -3` instead.
-
-Then open:
-
-[http://127.0.0.1:8765/test/sprite-tester.html](http://127.0.0.1:8765/test/sprite-tester.html)
-
-Leave that terminal running while you use the tester.
+`sprite-tester.html` plays individual frames or a sliced spritesheet.
 
 To review the werewolf sheet:
 
@@ -58,34 +98,9 @@ To review one animation, set **Input Mode** to **Individual Frame Images** and s
 
 Playback controls are in the **Playback** group: **Prev**, **Play** / **Pause**, and **Next**. Space also toggles play and pause. On a narrow window the controls sit above the sprite and may need scrolling.
 
-### Stop
-
-1. Pause playback if the animation is running.
-2. Close the tester browser tab.
-3. Stop the local server. In the server terminal, press `Ctrl+C`.
-
-If the server is still running, stop whatever is listening on port 8765:
-
-```powershell
-Get-NetTCPConnection -LocalPort 8765 -State Listen |
-  ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }
-```
-
 ## Terrain tester
 
-`test/terrain-tester.html` lets you walk the werewolf around the map. The canvas is 1280×720 and scales up or down to fill the browser window while keeping a 16:9 shape. The map uses a uniform scale that fills the full width of that frame. The tester draws `assets/terrain-hd.png`, a higher-resolution version of `assets/terrain.png`, so the ground stays sharp at that size. The camera follows the werewolf vertically, and the characters are drawn at their native 64×64 size. Pine trees stand on the map. Trunks block walking, and the canopy hides anyone standing behind a tree. A pilgrim cannot lock on or shoot through a tree, and pack werewolves only hunt a pilgrim they can see. Outside the map, the stage shows a static night scene with a stylized full moon over dark pine silhouettes.
-
-### Start
-
-Use the same local server as the sprite tester. From the project root:
-
-```powershell
-python3.13 -m http.server 8765
-```
-
-Then open:
-
-[http://127.0.0.1:8765/test/terrain-tester.html](http://127.0.0.1:8765/test/terrain-tester.html)
+`terrain-tester.html` lets you walk the werewolf around the map. The canvas is 1280×720 and scales up or down to fill the browser window while keeping a 16:9 shape. The map uses a uniform scale that fills the full width of that frame. The tester draws `assets/terrain-hd.png`, a higher-resolution version of `assets/terrain.png`, so the ground stays sharp at that size. The camera follows the werewolf vertically, and the characters are drawn at their native 64×64 size. Pine trees stand on the map. Trunks block walking, and the canopy hides anyone standing behind a tree. A pilgrim cannot lock on or shoot through a tree, and pack werewolves only hunt a pilgrim they can see. Outside the map, the stage shows a static night scene with a stylized full moon over dark pine silhouettes.
 
 Use:
 
@@ -103,11 +118,4 @@ A close-range left-click attack can drop a pilgrim. After the fall, the pilgrim 
 
 Click **Restart** in the header to reset the werewolf, pack, pilgrims, kill count, and bullets to the starting state so you can play again.
 
-Pilgrim frames are in `assets/pilgrim/`. Transform frames are `assets/pilgrim/transform-0.png` through `transform-3.png`. Ghost frames are `assets/pilgrim/ghost-0.png` through `ghost-3.png`, converted from `assets/pilgrim-ghost.png`. The skeleton corpse is `assets/pilgrim/skeleton.png`, based on `assets/skeleton.JPEG` with the rounder skull from `assets/skull.JPEG`. Werewolf death frames are in `assets/werewolf/death-*.png`. Pine trees are in `assets/trees/`.
-
-### Stop
-
-1. Close the tester browser tab.
-2. Stop the local server. In the server terminal, press `Ctrl+C`.
-
-If the server is still running, use the same port 8765 stop command listed above.
+Pilgrim frames are in `assets/pilgrim/`. Transform frames are `assets/pilgrim/transform-0.png` through `transform-3.png`. Ghost frames are `assets/pilgrim/ghost-0.png` through `ghost-3.png`. The skeleton corpse is `assets/pilgrim/skeleton.png`. Werewolf death frames are in `assets/werewolf/death-*.png`. Pine trees are in `assets/trees/`.

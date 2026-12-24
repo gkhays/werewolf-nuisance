@@ -20,7 +20,8 @@
     flex-wrap: wrap;
   }
 
-  header h1 {
+  header h1,
+  header .site-brand {
     font-size: 15px;
     margin: 0;
     font-weight: 600;
@@ -91,9 +92,17 @@
     max-width: 720px;
   }
 
-  .page-home h2 {
+  .page-home h1 {
     margin: 0 0 8px;
     font-size: 22px;
+    font-weight: 600;
+  }
+
+  .page-home .home-tagline {
+    margin: 0 0 16px;
+    font-size: 16px;
+    color: var(--text);
+    line-height: 1.4;
   }
 
   .page-home p,

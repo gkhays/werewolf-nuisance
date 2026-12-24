@@ -11,26 +11,27 @@
   </head>
   <body class="page-home">
     <header>
-      <h1>Werewolf sprite proof of concept</h1>
+      <h1>Werewolf</h1>
     </header>
     <main>
-      <h2>Local pages</h2>
-      <p>Serve this folder over HTTP. ES modules do not load from <code>file://</code>.</p>
+      <h2>Walk the woods. Grow a pack.</h2>
+      <p>
+        A three-quarter top-down proof of concept. Fight pilgrims, dodge silver bullets, and turn
+        the fallen into werewolves that hunt with you.
+      </p>
+      <p class="home-actions">
+        <a class="play" href="./terrain-tester.html">Play</a>
+        <a href="./sprite-tester.html">Sprite tester</a>
+      </p>
+      <h3>How to play</h3>
       <ul>
+        <li><strong>W A S D</strong> walks. Hold two keys to move diagonally.</li>
+        <li><strong>Left click</strong> the map to attack in the direction you face.</li>
+        <li>A golden aura marks the werewolf you control. The pack caps at 5.</li>
         <li>
-          <a href="./terrain-tester.html">Terrain tester</a> — walk the map, fight pilgrims, grow a
-          pack.
-        </li>
-        <li>
-          <a href="./sprite-tester.html">Sprite tester</a> — play individual frames or a sliced
-          spritesheet.
+          Tree trunks block movement and shots. Click <strong>Restart</strong> to begin again.
         </li>
       </ul>
-      <p>
-        Game state lives in <code>src/features/terrain/terrain.state.js</code>. Sprite playback
-        state lives in <code>src/features/sprite-tester/sprite-tester.state.js</code>. Shared
-        drawing tokens are in <code>src/styles/tokens.css</code>.
-      </p>
     </main>
   </body>
 </html>

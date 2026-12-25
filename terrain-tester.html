@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Werewolf Terrain Tester</title>
     <link rel="stylesheet" href="./src/styles/layers.css" />
     <link rel="stylesheet" href="./src/styles/reset.css" />
@@ -115,6 +115,26 @@
     <div class="statusbar">
       <span id="status">Loading…</span>
       <span id="help">Use WASD to move. Left-click the map to attack.</span>
+    </div>
+
+    <div id="touchHud" class="touch-hud" hidden>
+      <div class="touch-top">
+        <a href="./index.html">Home</a>
+        <button type="button" id="touchRestartBtn" class="primary">Restart</button>
+      </div>
+      <div id="touchStatus" class="touch-status">Loading…</div>
+      <div id="stickPad" class="stick-pad" aria-label="Move">
+        <div id="stickKnob" class="stick-knob"></div>
+      </div>
+      <button type="button" id="attackBtn" class="attack-btn">Attack</button>
+    </div>
+
+    <div id="rotatePrompt" class="rotate-prompt" hidden>
+      <div class="rotate-phone" aria-hidden="true"></div>
+      <p class="rotate-title">Rotate your phone</p>
+      <p class="rotate-copy">Turn the phone sideways to walk the woods.</p>
+      <a href="./index.html">Home</a>
+      <p id="rotateStatus" class="rotate-status">Loading…</p>
     </div>
 
     <script type="module" src="./src/features/terrain/terrain.main.js"></script>

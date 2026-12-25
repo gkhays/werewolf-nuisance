@@ -32,3 +32,34 @@ export function stickKeys(dx, dy, radius) {
   if (Math.abs(dy) > Math.abs(dx)) return [horizontal, vertical];
   return [vertical, horizontal];
 }
+
+export function createStickTracker({ onKeyDown, onKeyUp, canMove }) {
+  let held = [];
+
+  function releaseAll() {
+    held.forEach((key) => onKeyUp(key));
+    held = [];
+  }
+
+  function applyKeys(nextKeys) {
+    if (!canMove()) {
+      releaseAll();
+      return;
+    }
+    const next = nextKeys.slice();
+    const nextSet = new Set(next);
+    held.forEach((key) => {
+      if (!nextSet.has(key)) onKeyUp(key);
+    });
+    next.forEach((key) => {
+      if (!held.includes(key)) onKeyDown(key);
+    });
+    held = next;
+  }
+
+  function heldKeys() {
+    return held.slice();
+  }
+
+  return { applyKeys, releaseAll, heldKeys };
+}

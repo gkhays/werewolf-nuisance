@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { choosePlayMode, stickKeys } from '../../../src/features/terrain/terrain.touch.js';
+import {
+  choosePlayMode,
+  createStickTracker,
+  stickKeys,
+} from '../../../src/features/terrain/terrain.touch.js';
 
 describe('choosePlayMode', () => {
   it('keeps a fine pointer in desktop mode even when the window is narrow', () => {
@@ -58,5 +62,51 @@ describe('stickKeys', () => {
 
   it('returns no keys when radius is missing', () => {
     assert.deepEqual(stickKeys(40, 0, 0), []);
+  });
+});
+
+describe('createStickTracker', () => {
+  function setup(canMove = () => true) {
+    const down = [];
+    const up = [];
+    const tracker = createStickTracker({
+      onKeyDown(key) {
+        down.push(key);
+      },
+      onKeyUp(key) {
+        up.push(key);
+      },
+      canMove,
+    });
+    return { tracker, down, up };
+  }
+
+  it('presses newly needed keys and releases keys that are no longer held', () => {
+    const { tracker, down, up } = setup();
+    tracker.applyKeys(['d']);
+    tracker.applyKeys(['w', 'd']);
+    tracker.applyKeys(['w']);
+    assert.deepEqual(down, ['d', 'w']);
+    assert.deepEqual(up, ['d']);
+    assert.deepEqual(tracker.heldKeys(), ['w']);
+  });
+
+  it('releases every held key on thumb lift', () => {
+    const { tracker, up } = setup();
+    tracker.applyKeys(['w', 'd']);
+    tracker.releaseAll();
+    assert.deepEqual(up, ['w', 'd']);
+    assert.deepEqual(tracker.heldKeys(), []);
+  });
+
+  it('ignores stick input while the wolf cannot move', () => {
+    let alive = true;
+    const { tracker, down, up } = setup(() => alive);
+    tracker.applyKeys(['d']);
+    alive = false;
+    tracker.applyKeys(['a']);
+    assert.deepEqual(down, ['d']);
+    assert.deepEqual(up, ['d']);
+    assert.deepEqual(tracker.heldKeys(), []);
   });
 });

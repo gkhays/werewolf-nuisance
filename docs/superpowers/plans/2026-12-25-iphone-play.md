@@ -73,10 +73,12 @@ These details are unspecified in the spec. Use these values so every task agrees
 ### Task 1: Play-mode helper
 
 **Files:**
+
 - Create: `src/features/terrain/terrain.touch.js`
 - Create: `tests/features/terrain/touch.test.js`
 
 **Interfaces:**
+
 - Consumes: nothing
 - Produces:
   - `choosePlayMode({ coarsePointer, width, height })` → `'desktop' | 'phone-landscape' | 'phone-portrait'`
@@ -154,10 +156,12 @@ git commit -m "Add play-mode choice for desktop, phone landscape, and phone port
 ### Task 2: Stick dead zone and 8-direction snap
 
 **Files:**
+
 - Modify: `src/features/terrain/terrain.touch.js`
 - Modify: `tests/features/terrain/touch.test.js`
 
 **Interfaces:**
+
 - Consumes: nothing from Task 1 besides the same module file
 - Produces:
   - `STICK_DEAD_ZONE` = `0.2`
@@ -225,16 +229,7 @@ export function stickKeys(dx, dy, radius) {
   let angle = Math.atan2(dy, dx);
   if (angle < 0) angle += Math.PI * 2;
   const sector = Math.round(angle / (Math.PI / 4)) % 8;
-  const table = [
-    ['d'],
-    ['s', 'd'],
-    ['s'],
-    ['s', 'a'],
-    ['a'],
-    ['w', 'a'],
-    ['w'],
-    ['w', 'd'],
-  ];
+  const table = [['d'], ['s', 'd'], ['s'], ['s', 'a'], ['a'], ['w', 'a'], ['w'], ['w', 'd']];
   const snapped = table[sector];
   if (snapped.length < 2) return snapped.slice();
 
@@ -266,10 +261,12 @@ git commit -m "Snap the virtual stick to WASD directions outside a 20% dead zone
 ### Task 3: Held-direction tracker
 
 **Files:**
+
 - Modify: `src/features/terrain/terrain.touch.js`
 - Modify: `tests/features/terrain/touch.test.js`
 
 **Interfaces:**
+
 - Consumes: `stickKeys(dx, dy, radius)`
 - Produces:
   - `createStickTracker({ onKeyDown, onKeyUp, canMove })`
@@ -395,10 +392,12 @@ git commit -m "Track virtual-stick keys and release them on lift or death."
 ### Task 4: Pause the match in portrait
 
 **Files:**
+
 - Modify: `src/features/terrain/terrain.state.js`
 - Modify: `tests/features/terrain/state.test.js`
 
 **Interfaces:**
+
 - Consumes: existing `createTerrainState`, `handleKeyDown`, `updateTerrain`
 - Produces:
   - `createTerrainState()` includes `paused: false`
@@ -411,27 +410,27 @@ git commit -m "Track virtual-stick keys and release them on lift or death."
 In `tests/features/terrain/state.test.js`, add `setMatchPaused` and `updateTerrain` to the import from `terrain.state.js`, then append:
 
 ```js
-  it('starts unpaused', () => {
-    const state = createTerrainState();
-    assert.equal(state.paused, false);
-  });
+it('starts unpaused', () => {
+  const state = createTerrainState();
+  assert.equal(state.paused, false);
+});
 
-  it('does not move the wolf while the match is paused', () => {
-    const state = createTerrainState();
-    handleKeyDown(state, 'd');
-    setMatchPaused(state, true);
-    const x = state.wolf.x;
-    updateTerrain(state, 0.05);
-    assert.equal(state.wolf.x, x);
-    assert.equal(state.paused, true);
-  });
+it('does not move the wolf while the match is paused', () => {
+  const state = createTerrainState();
+  handleKeyDown(state, 'd');
+  setMatchPaused(state, true);
+  const x = state.wolf.x;
+  updateTerrain(state, 0.05);
+  assert.equal(state.wolf.x, x);
+  assert.equal(state.paused, true);
+});
 
-  it('clears pause when the match resets', () => {
-    const state = createTerrainState();
-    setMatchPaused(state, true);
-    resetMatch(state);
-    assert.equal(state.paused, false);
-  });
+it('clears pause when the match resets', () => {
+  const state = createTerrainState();
+  setMatchPaused(state, true);
+  resetMatch(state);
+  assert.equal(state.paused, false);
+});
 ```
 
 The import block should become:
@@ -511,9 +510,11 @@ git commit -m "Pause terrain simulation so portrait mode can freeze the match."
 ### Task 5: Terrain page markup
 
 **Files:**
+
 - Modify: `terrain-tester.html`
 
 **Interfaces:**
+
 - Consumes: none
 - Produces DOM ids later tasks query:
   - `#rotatePrompt`, `#rotateStatus`
@@ -525,7 +526,7 @@ git commit -m "Pause terrain simulation so portrait mode can freeze the match."
 In `terrain-tester.html`, replace the viewport tag with:
 
 ```html
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 ```
 
 - [ ] **Step 2: Add overlays after the status bar**
@@ -533,25 +534,25 @@ In `terrain-tester.html`, replace the viewport tag with:
 Keep the existing header, stage, canvas, status bar, Home link, and `#restartBtn`. After `<div class="statusbar">...</div>` and before the module script, insert:
 
 ```html
-    <div id="touchHud" class="touch-hud" hidden>
-      <div class="touch-top">
-        <a href="./index.html">Home</a>
-        <button type="button" id="touchRestartBtn" class="primary">Restart</button>
-      </div>
-      <div id="touchStatus" class="touch-status">Loading…</div>
-      <div id="stickPad" class="stick-pad" aria-label="Move">
-        <div id="stickKnob" class="stick-knob"></div>
-      </div>
-      <button type="button" id="attackBtn" class="attack-btn">Attack</button>
-    </div>
+<div id="touchHud" class="touch-hud" hidden>
+  <div class="touch-top">
+    <a href="./index.html">Home</a>
+    <button type="button" id="touchRestartBtn" class="primary">Restart</button>
+  </div>
+  <div id="touchStatus" class="touch-status">Loading…</div>
+  <div id="stickPad" class="stick-pad" aria-label="Move">
+    <div id="stickKnob" class="stick-knob"></div>
+  </div>
+  <button type="button" id="attackBtn" class="attack-btn">Attack</button>
+</div>
 
-    <div id="rotatePrompt" class="rotate-prompt" hidden>
-      <div class="rotate-phone" aria-hidden="true"></div>
-      <p class="rotate-title">Rotate your phone</p>
-      <p class="rotate-copy">Turn the phone sideways to walk the woods.</p>
-      <a href="./index.html">Home</a>
-      <p id="rotateStatus" class="rotate-status">Loading…</p>
-    </div>
+<div id="rotatePrompt" class="rotate-prompt" hidden>
+  <div class="rotate-phone" aria-hidden="true"></div>
+  <p class="rotate-title">Rotate your phone</p>
+  <p class="rotate-copy">Turn the phone sideways to walk the woods.</p>
+  <a href="./index.html">Home</a>
+  <p id="rotateStatus" class="rotate-status">Loading…</p>
+</div>
 ```
 
 `hidden` keeps desktop markup inert until `terrain.main.js` chooses a phone mode.
@@ -578,10 +579,12 @@ git commit -m "Add terrain tester markup for the stick, Attack button, and rotat
 ### Task 6: Phone landscape and portrait CSS
 
 **Files:**
+
 - Modify: `src/styles/global.css`
 - Modify: `src/features/terrain/terrain.css`
 
 **Interfaces:**
+
 - Consumes: body classes `play-desktop`, `play-phone-landscape`, `play-phone-portrait` that Task 8 will set
 - Produces: layout rules for those three classes. Desktop appearance stays the current header, 76/56/128 stage padding, and status bar.
 
@@ -590,10 +593,10 @@ git commit -m "Add terrain tester markup for the stick, Attack button, and rotat
 In `src/styles/global.css`, after the existing `body { ... height: 100vh; ... }` rule, add:
 
 ```css
-  body.terrain-tester {
-    height: 100vh;
-    height: 100dvh;
-  }
+body.terrain-tester {
+  height: 100vh;
+  height: 100dvh;
+}
 ```
 
 Keep the original `body` rule so the home page and sprite tester stay unchanged.
@@ -620,132 +623,132 @@ If a `@layer utilities` block already exists, add these selectors inside it inst
 Append to `src/features/terrain/terrain.css` inside `@layer components`:
 
 ```css
-  .terrain-tester.play-phone-landscape,
-  .terrain-tester.play-phone-portrait {
-    touch-action: none;
-    user-select: none;
-  }
+.terrain-tester.play-phone-landscape,
+.terrain-tester.play-phone-portrait {
+  touch-action: none;
+  user-select: none;
+}
 
-  .terrain-tester.play-phone-landscape .stage,
-  .terrain-tester.play-phone-portrait .stage {
-    padding: calc(8px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right))
-      calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));
-  }
+.terrain-tester.play-phone-landscape .stage,
+.terrain-tester.play-phone-portrait .stage {
+  padding: calc(8px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right))
+    calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));
+}
 
-  .terrain-tester .touch-hud,
-  .terrain-tester .rotate-prompt {
-    display: none;
-  }
+.terrain-tester .touch-hud,
+.terrain-tester .rotate-prompt {
+  display: none;
+}
 
-  .terrain-tester.play-phone-landscape .touch-hud {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: 4;
-    pointer-events: none;
-  }
+.terrain-tester.play-phone-landscape .touch-hud {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
 
-  .terrain-tester .touch-top,
-  .terrain-tester .stick-pad,
-  .terrain-tester .attack-btn,
-  .terrain-tester .touch-status,
-  .terrain-tester .rotate-prompt a {
-    pointer-events: auto;
-  }
+.terrain-tester .touch-top,
+.terrain-tester .stick-pad,
+.terrain-tester .attack-btn,
+.terrain-tester .touch-status,
+.terrain-tester .rotate-prompt a {
+  pointer-events: auto;
+}
 
-  .terrain-tester .touch-top {
-    position: absolute;
-    top: calc(8px + env(safe-area-inset-top));
-    left: calc(8px + env(safe-area-inset-left));
-    right: calc(8px + env(safe-area-inset-right));
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    min-height: 36px;
-  }
+.terrain-tester .touch-top {
+  position: absolute;
+  top: calc(8px + env(safe-area-inset-top));
+  left: calc(8px + env(safe-area-inset-left));
+  right: calc(8px + env(safe-area-inset-right));
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 36px;
+}
 
-  .terrain-tester .touch-status {
-    position: absolute;
-    left: 50%;
-    bottom: calc(8px + env(safe-area-inset-bottom));
-    transform: translateX(-50%);
-    max-width: min(70vw, 520px);
-    padding: 4px 8px;
-    border-radius: var(--radius-md);
-    background: rgba(16, 20, 28, 0.72);
-    color: var(--muted);
-    font-size: 11px;
-    text-align: center;
-    pointer-events: none;
-  }
+.terrain-tester .touch-status {
+  position: absolute;
+  left: 50%;
+  bottom: calc(8px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  max-width: min(70vw, 520px);
+  padding: 4px 8px;
+  border-radius: var(--radius-md);
+  background: rgba(16, 20, 28, 0.72);
+  color: var(--muted);
+  font-size: 11px;
+  text-align: center;
+  pointer-events: none;
+}
 
-  .terrain-tester .stick-pad {
-    position: absolute;
-    left: calc(12px + env(safe-area-inset-left));
-    bottom: calc(12px + env(safe-area-inset-bottom));
-    width: 128px;
-    height: 128px;
-    border-radius: 50%;
-    background: rgba(20, 26, 36, 0.45);
-    border: 2px solid rgba(230, 233, 239, 0.35);
-  }
+.terrain-tester .stick-pad {
+  position: absolute;
+  left: calc(12px + env(safe-area-inset-left));
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  background: rgba(20, 26, 36, 0.45);
+  border: 2px solid rgba(230, 233, 239, 0.35);
+}
 
-  .terrain-tester .stick-knob {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 52px;
-    height: 52px;
-    margin: -26px 0 0 -26px;
-    border-radius: 50%;
-    background: rgba(230, 233, 239, 0.7);
-  }
+.terrain-tester .stick-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 52px;
+  height: 52px;
+  margin: -26px 0 0 -26px;
+  border-radius: 50%;
+  background: rgba(230, 233, 239, 0.7);
+}
 
-  .terrain-tester .attack-btn {
-    position: absolute;
-    right: calc(16px + env(safe-area-inset-right));
-    bottom: calc(28px + env(safe-area-inset-bottom));
-    width: 72px;
-    height: 72px;
-    border-radius: 50%;
-    font-size: 14px;
-    font-weight: 700;
-  }
+.terrain-tester .attack-btn {
+  position: absolute;
+  right: calc(16px + env(safe-area-inset-right));
+  bottom: calc(28px + env(safe-area-inset-bottom));
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 700;
+}
 
-  .terrain-tester.play-phone-portrait .rotate-prompt {
-    display: flex;
-    position: fixed;
-    inset: 0;
-    z-index: 5;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    padding: calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));
-    background: #070b14;
-    text-align: center;
-  }
+.terrain-tester.play-phone-portrait .rotate-prompt {
+  display: flex;
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));
+  background: #070b14;
+  text-align: center;
+}
 
-  .terrain-tester .rotate-title {
-    margin: 0;
-    font-size: 28px;
-    font-weight: 700;
-  }
+.terrain-tester .rotate-title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+}
 
-  .terrain-tester .rotate-copy,
-  .terrain-tester .rotate-status {
-    margin: 0;
-    color: var(--muted);
-  }
+.terrain-tester .rotate-copy,
+.terrain-tester .rotate-status {
+  margin: 0;
+  color: var(--muted);
+}
 
-  .terrain-tester .rotate-phone {
-    width: 42px;
-    height: 72px;
-    border: 3px solid var(--text);
-    border-radius: 8px;
-    transform: rotate(90deg);
-    margin-bottom: 12px;
-  }
+.terrain-tester .rotate-phone {
+  width: 42px;
+  height: 72px;
+  border: 3px solid var(--text);
+  border-radius: 8px;
+  transform: rotate(90deg);
+  margin-bottom: 12px;
+}
 ```
 
 Desktop rules must still hide `.touch-hud` and `.rotate-prompt` because those elements use `display: none` unless a phone class is present. The HTML `hidden` attribute is a second guard.
@@ -770,10 +773,12 @@ git commit -m "Lay out phone landscape overlays and the portrait rotate screen."
 ### Task 7: Bind stick and Attack pointer events
 
 **Files:**
+
 - Modify: `src/features/terrain/terrain.touch.js`
 - Modify: `eslint.config.js`
 
 **Interfaces:**
+
 - Consumes: `stickKeys`, `createStickTracker`
 - Produces:
   - `bindTouchControls({ stickEl, knobEl, attackEl, onKeyDown, onKeyUp, onAttack, canMove, canAttack })` → `{ releaseAll, destroy }`
@@ -932,9 +937,11 @@ git commit -m "Bind pointer events for the virtual stick and Attack button."
 ### Task 8: Wire play modes in terrain.main.js
 
 **Files:**
+
 - Modify: `src/features/terrain/terrain.main.js`
 
 **Interfaces:**
+
 - Consumes:
   - `choosePlayMode`, `bindTouchControls` from `terrain.touch.js`
   - `handleKeyDown`, `handleKeyUp`, `startAttack`, `resetMatch`, `setMatchPaused`, `updateTerrain`, `statusText`
@@ -1071,7 +1078,11 @@ loadTerrainAssets({
   onReady(images) {
     view = createTerrainView({
       ctx,
-      statusEl: { set textContent(value) { writeStatus(value); } },
+      statusEl: {
+        set textContent(value) {
+          writeStatus(value);
+        },
+      },
       images,
     });
     fitCanvas(canvas, state);
@@ -1181,9 +1192,11 @@ git commit -m "Wire phone play modes, touch controls, and portrait pause into th
 ### Task 9: README and full verification
 
 **Files:**
+
 - Modify: `README.md`
 
 **Interfaces:**
+
 - Consumes: finished terrain tester behavior from Tasks 1–8
 - Produces: README notes for phone play; a completed spec checklist
 

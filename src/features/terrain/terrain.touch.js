@@ -13,16 +13,7 @@ export function stickKeys(dx, dy, radius) {
   let angle = Math.atan2(dy, dx);
   if (angle < 0) angle += Math.PI * 2;
   const sector = Math.round(angle / (Math.PI / 4)) % 8;
-  const table = [
-    ['d'],
-    ['s', 'd'],
-    ['s'],
-    ['s', 'a'],
-    ['a'],
-    ['w', 'a'],
-    ['w'],
-    ['w', 'd'],
-  ];
+  const table = [['d'], ['s', 'd'], ['s'], ['s', 'a'], ['a'], ['w', 'a'], ['w'], ['w', 'd']];
   const snapped = table[sector];
   if (snapped.length < 2) return snapped.slice();
 
@@ -62,4 +53,114 @@ export function createStickTracker({ onKeyDown, onKeyUp, canMove }) {
   }
 
   return { applyKeys, releaseAll, heldKeys };
+}
+
+function padMetrics(stickEl) {
+  const rect = stickEl.getBoundingClientRect();
+  return {
+    rect,
+    cx: rect.left + rect.width / 2,
+    cy: rect.top + rect.height / 2,
+    radius: Math.min(rect.width, rect.height) / 2,
+  };
+}
+
+function pointInside(rect, x, y) {
+  return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+}
+
+export function bindTouchControls({
+  stickEl,
+  knobEl,
+  attackEl,
+  onKeyDown,
+  onKeyUp,
+  onAttack,
+  canMove,
+  canAttack,
+}) {
+  const tracker = createStickTracker({ onKeyDown, onKeyUp, canMove });
+  let stickPointerId = null;
+  let attackPointerId = null;
+
+  function setKnob(dx, dy, radius) {
+    const max = Math.max(0, radius - 26);
+    const dist = Math.hypot(dx, dy);
+    const scale = dist > max && dist > 0 ? max / dist : 1;
+    knobEl.style.transform = `translate(${dx * scale}px, ${dy * scale}px)`;
+  }
+
+  function resetKnob() {
+    knobEl.style.transform = 'translate(0px, 0px)';
+  }
+
+  function releaseStick() {
+    stickPointerId = null;
+    tracker.releaseAll();
+    resetKnob();
+  }
+
+  function onStickDown(event) {
+    if (stickPointerId !== null) return;
+    event.preventDefault();
+    stickPointerId = event.pointerId;
+    stickEl.setPointerCapture(event.pointerId);
+    onStickMove(event);
+  }
+
+  function onStickMove(event) {
+    if (event.pointerId !== stickPointerId) return;
+    const { rect, cx, cy, radius } = padMetrics(stickEl);
+    if (!pointInside(rect, event.clientX, event.clientY)) {
+      releaseStick();
+      return;
+    }
+    const dx = event.clientX - cx;
+    const dy = event.clientY - cy;
+    setKnob(dx, dy, radius);
+    tracker.applyKeys(stickKeys(dx, dy, radius));
+  }
+
+  function onStickUp(event) {
+    if (event.pointerId !== stickPointerId) return;
+    releaseStick();
+  }
+
+  function onAttackDown(event) {
+    if (attackPointerId !== null) return;
+    event.preventDefault();
+    attackPointerId = event.pointerId;
+    if (canAttack()) onAttack();
+  }
+
+  function onAttackUp(event) {
+    if (event.pointerId !== attackPointerId) return;
+    attackPointerId = null;
+  }
+
+  stickEl.addEventListener('pointerdown', onStickDown);
+  stickEl.addEventListener('pointermove', onStickMove);
+  stickEl.addEventListener('pointerup', onStickUp);
+  stickEl.addEventListener('pointercancel', onStickUp);
+  attackEl.addEventListener('pointerdown', onAttackDown);
+  attackEl.addEventListener('pointerup', onAttackUp);
+  attackEl.addEventListener('pointercancel', onAttackUp);
+
+  function releaseAll() {
+    releaseStick();
+    attackPointerId = null;
+  }
+
+  function destroy() {
+    releaseAll();
+    stickEl.removeEventListener('pointerdown', onStickDown);
+    stickEl.removeEventListener('pointermove', onStickMove);
+    stickEl.removeEventListener('pointerup', onStickUp);
+    stickEl.removeEventListener('pointercancel', onStickUp);
+    attackEl.removeEventListener('pointerdown', onAttackDown);
+    attackEl.removeEventListener('pointerup', onAttackUp);
+    attackEl.removeEventListener('pointercancel', onAttackUp);
+  }
+
+  return { releaseAll, destroy };
 }

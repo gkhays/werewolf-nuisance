@@ -19,6 +19,8 @@ export default [
         requestAnimationFrame: 'readonly',
         getComputedStyle: 'readonly',
         HTMLCanvasElement: 'readonly',
+        matchMedia: 'readonly',
+        PointerEvent: 'readonly',
       },
     },
     rules: {

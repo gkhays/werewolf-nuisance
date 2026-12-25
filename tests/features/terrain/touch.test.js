@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { choosePlayMode } from '../../../src/features/terrain/terrain.touch.js';
+import { choosePlayMode, stickKeys } from '../../../src/features/terrain/terrain.touch.js';
 
 describe('choosePlayMode', () => {
   it('keeps a fine pointer in desktop mode even when the window is narrow', () => {
@@ -26,5 +26,37 @@ describe('choosePlayMode', () => {
       choosePlayMode({ coarsePointer: true, width: 500, height: 500 }),
       'phone-landscape',
     );
+  });
+});
+
+describe('stickKeys', () => {
+  const radius = 64;
+
+  it('ignores a thumb inside the 20% dead zone', () => {
+    assert.deepEqual(stickKeys(10, 0, radius), []);
+    assert.deepEqual(stickKeys(0, 12, radius), []);
+  });
+
+  it('snaps to the four cardinal directions', () => {
+    assert.deepEqual(stickKeys(40, 0, radius), ['d']);
+    assert.deepEqual(stickKeys(-40, 0, radius), ['a']);
+    assert.deepEqual(stickKeys(0, -40, radius), ['w']);
+    assert.deepEqual(stickKeys(0, 40, radius), ['s']);
+  });
+
+  it('snaps to diagonals and presses the stronger axis last', () => {
+    assert.deepEqual(stickKeys(40, -20, radius), ['w', 'd']);
+    assert.deepEqual(stickKeys(20, -40, radius), ['d', 'w']);
+    assert.deepEqual(stickKeys(-40, 20, radius), ['s', 'a']);
+    assert.deepEqual(stickKeys(-20, 40, radius), ['a', 's']);
+  });
+
+  it('presses vertical then horizontal on a perfect diagonal', () => {
+    assert.deepEqual(stickKeys(30, -30, radius), ['w', 'd']);
+    assert.deepEqual(stickKeys(-30, 30, radius), ['s', 'a']);
+  });
+
+  it('returns no keys when radius is missing', () => {
+    assert.deepEqual(stickKeys(40, 0, 0), []);
   });
 });

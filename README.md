@@ -118,4 +118,6 @@ A close-range left-click attack can drop a pilgrim. After the fall, the pilgrim 
 
 Click **Restart** in the header to reset the werewolf, pack, pilgrims, kill count, and bullets to the starting state so you can play again.
 
+On an iPhone, turn the phone sideways. A stick on the bottom left walks in the same 8 directions as WASD. Attack on the bottom right swings. Home and Restart sit in a thin bar over the map. If the phone is upright, the page asks you to rotate it and the match pauses. A computer still uses WASD and left click.
+
 Pilgrim frames are in `assets/pilgrim/`. Transform frames are `assets/pilgrim/transform-0.png` through `transform-3.png`. Ghost frames are `assets/pilgrim/ghost-0.png` through `ghost-3.png`. The skeleton corpse is `assets/pilgrim/skeleton.png`. Werewolf death frames are in `assets/werewolf/death-*.png`. Pine trees are in `assets/trees/`.

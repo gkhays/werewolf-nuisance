@@ -9,6 +9,11 @@
     overflow: hidden;
   }
 
+  body.terrain-tester {
+    height: 100vh;
+    height: 100dvh;
+  }
+
   header {
     padding: 10px 16px;
     background: var(--panel);
@@ -146,5 +151,12 @@
 
   .page-home a.play:hover {
     background: var(--accent-hover);
+  }
+
+  body.play-phone-landscape header,
+  body.play-phone-portrait header,
+  body.play-phone-landscape .statusbar,
+  body.play-phone-portrait .statusbar {
+    display: none;
   }
 }

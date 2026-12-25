@@ -5,7 +5,9 @@ import {
   desiredPilgrimCount,
   handleKeyDown,
   resetMatch,
+  setMatchPaused,
   startAttack,
+  updateTerrain,
 } from '../../../src/features/terrain/terrain.state.js';
 
 describe('terrain state', () => {
@@ -35,5 +37,27 @@ describe('terrain state', () => {
     assert.equal(state.pack.length, 0);
     assert.equal(state.bullets.length, 0);
     assert.equal(desiredPilgrimCount(state), 1);
+  });
+
+  it('starts unpaused', () => {
+    const state = createTerrainState();
+    assert.equal(state.paused, false);
+  });
+
+  it('does not move the wolf while the match is paused', () => {
+    const state = createTerrainState();
+    handleKeyDown(state, 'd');
+    setMatchPaused(state, true);
+    const x = state.wolf.x;
+    updateTerrain(state, 0.05);
+    assert.equal(state.wolf.x, x);
+    assert.equal(state.paused, true);
+  });
+
+  it('clears pause when the match resets', () => {
+    const state = createTerrainState();
+    setMatchPaused(state, true);
+    resetMatch(state);
+    assert.equal(state.paused, false);
   });
 });

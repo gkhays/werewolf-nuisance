@@ -47,6 +47,7 @@ export function createTerrainState() {
     renderScale: 1,
     pilgrimKills: 0,
     lastTime: 0,
+    paused: false,
   };
 }
 
@@ -58,6 +59,11 @@ export function resetMatch(state) {
   state.pendingSpawns.length = 0;
   state.pilgrimKills = 0;
   state.lastTime = 0;
+  state.paused = false;
+}
+
+export function setMatchPaused(state, paused) {
+  state.paused = !!paused;
 }
 
 function currentFacingFromKeys(wolf) {
@@ -622,6 +628,7 @@ function updateBullets(state, dt) {
 }
 
 export function updateTerrain(state, dt) {
+  if (state.paused) return;
   updateWolf(state, dt);
   state.pack.forEach((member) => updatePackMember(state, member, dt));
   separatePack(state);

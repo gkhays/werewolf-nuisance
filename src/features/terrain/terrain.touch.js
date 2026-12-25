@@ -32,19 +32,33 @@ export function createStickTracker({ onKeyDown, onKeyUp, canMove }) {
     held = [];
   }
 
+  function sameKeyOrder(left, right) {
+    return left.length === right.length && left.every((key, index) => key === right[index]);
+  }
+
   function applyKeys(nextKeys) {
     if (!canMove()) {
       releaseAll();
       return;
     }
     const next = nextKeys.slice();
+    if (sameKeyOrder(held, next)) return;
+
     const nextSet = new Set(next);
     held.forEach((key) => {
       if (!nextSet.has(key)) onKeyUp(key);
     });
-    next.forEach((key) => {
-      if (!held.includes(key)) onKeyDown(key);
-    });
+
+    const remaining = held.filter((key) => nextSet.has(key));
+    const remainingKeepsOrder = remaining.every((key, index) => next[index] === key);
+    if (!remainingKeepsOrder) {
+      remaining.forEach((key) => onKeyUp(key));
+      next.forEach((key) => onKeyDown(key));
+    } else {
+      next.forEach((key) => {
+        if (!remaining.includes(key)) onKeyDown(key);
+      });
+    }
     held = next;
   }
 
@@ -130,6 +144,7 @@ export function bindTouchControls({
     if (attackPointerId !== null) return;
     event.preventDefault();
     attackPointerId = event.pointerId;
+    attackEl.setPointerCapture(event.pointerId);
     if (canAttack()) onAttack();
   }
 
@@ -145,6 +160,7 @@ export function bindTouchControls({
   attackEl.addEventListener('pointerdown', onAttackDown);
   attackEl.addEventListener('pointerup', onAttackUp);
   attackEl.addEventListener('pointercancel', onAttackUp);
+  attackEl.addEventListener('lostpointercapture', onAttackUp);
 
   function releaseAll() {
     releaseStick();
@@ -160,6 +176,7 @@ export function bindTouchControls({
     attackEl.removeEventListener('pointerdown', onAttackDown);
     attackEl.removeEventListener('pointerup', onAttackUp);
     attackEl.removeEventListener('pointercancel', onAttackUp);
+    attackEl.removeEventListener('lostpointercapture', onAttackUp);
   }
 
   return { releaseAll, destroy };

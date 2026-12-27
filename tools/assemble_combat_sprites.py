@@ -81,6 +81,93 @@ def save_strip(strip: Path, names: list[Path]) -> None:
         convert_fit(tmp, dst)
 
 
+SHOE = (0, 0, 0, 255)
+STOCKING = (242, 230, 218, 255)
+
+
+def _is_replaceable_foot(px: np.ndarray) -> bool:
+    r, g, b, a = (int(v) for v in px)
+    if a == 0:
+        return False
+    if r < 55 and g < 55 and b < 55:
+        return True
+    if r > 160 and g > 150 and b > 140:
+        return True
+    return abs(r - g) < 22 and abs(g - b) < 22 and r > 55
+
+
+def _clear_foot_box(img: np.ndarray, x0: int, x1: int, y0: int, y1: int) -> None:
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            if _is_replaceable_foot(img[y, x]):
+                img[y, x] = (0, 0, 0, 0)
+
+
+def _paint_foot_map(img: np.ndarray, rows: dict[int, str], x0: int) -> None:
+    for y, row in rows.items():
+        for i, ch in enumerate(row):
+            x = x0 + i
+            if ch == "#":
+                img[y, x] = SHOE
+            elif ch == "W":
+                img[y, x] = STOCKING
+
+
+def _fill_stocking_holes(img: np.ndarray) -> None:
+    def is_light(px: np.ndarray) -> bool:
+        r, g, b, a = (int(v) for v in px)
+        return a > 0 and r > 160 and g > 150 and b > 140
+
+    for y in range(48, 56):
+        for x in range(1, 63):
+            if img[y, x, 3] != 0:
+                continue
+            left = is_light(img[y, x - 1])
+            right = is_light(img[y, x + 1])
+            up = is_light(img[y - 1, x])
+            if (left and right) or (up and (left or right)):
+                img[y, x] = STOCKING
+
+
+def _drop_isolates(img: np.ndarray) -> None:
+    mask = img[..., 3] > 0
+    for y in range(64):
+        for x in range(64):
+            if mask[y, x] and neighbor_count(mask, y, x) <= 1:
+                img[y, x] = (0, 0, 0, 0)
+
+
+# Pointed right-facing shoe copied from the good walk-right-0 front shoe.
+POINTED_RIGHT_SHOE = {
+    54: "##WWW####.",
+    55: "##WW######",
+    56: ".##WW#####",
+    57: "..########",
+    58: "..########",
+    59: "...######.",
+    60: "....####..",
+    61: ".....###..",
+}
+
+
+def repair_side_contact_shoes(path: Path, frame: int) -> None:
+    """Downscale mangles side-view contact shoes. Redraw them pointing forward."""
+    img = np.asarray(Image.open(path).convert("RGBA")).copy()
+    if frame == 0:
+        _clear_foot_box(img, 12, 28, 54, 61)
+        _paint_foot_map(img, POINTED_RIGHT_SHOE, x0=14)
+    elif frame == 2:
+        _clear_foot_box(img, 12, 30, 54, 61)
+        _paint_foot_map(img, POINTED_RIGHT_SHOE, x0=15)
+        _clear_foot_box(img, 36, 52, 54, 61)
+        _paint_foot_map(img, POINTED_RIGHT_SHOE, x0=39)
+    else:
+        return
+    _fill_stocking_holes(img)
+    _drop_isolates(img)
+    Image.fromarray(img, mode="RGBA").save(path)
+
+
 def mirror_frames(src_names: list[Path], dst_names: list[Path]) -> None:
     for src, dst in zip(src_names, dst_names):
         img = Image.open(src).transpose(Image.Transpose.FLIP_LEFT_RIGHT)
@@ -128,15 +215,17 @@ def main() -> None:
             GEN / "pilgrim-walk-up-3-src-v2.jpg",
         ],
         "right": [
-            GEN / "pilgrim-walk-right-0-src.jpg",
+            GEN / "pilgrim-walk-right-0-src-feetfix.jpg",
             GEN / "pilgrim-walk-right-1-src.jpg",
-            GEN / "pilgrim-walk-right-2-src.jpg",
+            GEN / "pilgrim-walk-right-2-src-feetfix.jpg",
             GEN / "pilgrim-walk-right-3-src.jpg",
         ],
     }
     for direction, sources in walk_sources.items():
         for i, src in enumerate(sources):
             convert_fit(src, PILGRIM / f"walk-{direction}-{i}.png")
+    repair_side_contact_shoes(PILGRIM / "walk-right-0.png", 0)
+    repair_side_contact_shoes(PILGRIM / "walk-right-2.png", 2)
     mirror_frames(
         [PILGRIM / f"walk-right-{i}.png" for i in range(4)],
         [PILGRIM / f"walk-left-{i}.png" for i in range(4)],

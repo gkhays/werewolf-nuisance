@@ -1,9 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import {
-  createPilgrim,
-  randomPilgrimVariant,
-} from '../../../src/features/terrain/actors.js';
+import { createPilgrim, randomPilgrimVariant } from '../../../src/features/terrain/actors.js';
 import { createTerrainState } from '../../../src/features/terrain/terrain.state.js';
 
 describe('pilgrim variants', () => {

@@ -181,13 +181,13 @@ describe('female werewolf transformation', () => {
   });
 
   it('keeps the side-view mane attached instead of flying strands', () => {
-    const sideFrames = DIRECTIONS.filter((direction) => direction === 'left' || direction === 'right').flatMap(
-      (direction) => [
-        `idle-${direction}-0.png`,
-        `walk-${direction}-0.png`,
-        `attack-${direction}-2.png`,
-      ],
-    );
+    const sideFrames = DIRECTIONS.filter(
+      (direction) => direction === 'left' || direction === 'right',
+    ).flatMap((direction) => [
+      `idle-${direction}-0.png`,
+      `walk-${direction}-0.png`,
+      `attack-${direction}-2.png`,
+    ]);
     for (const name of sideFrames) {
       const male = decodePngRgba(join(ROOT, 'assets/werewolf', name));
       const female = decodePngRgba(join(ROOT, 'assets/werewolf-female', name));

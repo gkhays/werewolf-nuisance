@@ -96,9 +96,7 @@ function footSilhouette(path, y0 = 50) {
 }
 
 function walkFrames(folder, direction) {
-  return [0, 1, 2, 3].map((i) =>
-    footSilhouette(join(ROOT, folder, `walk-${direction}-${i}.png`)),
-  );
+  return [0, 1, 2, 3].map((i) => footSilhouette(join(ROOT, folder, `walk-${direction}-${i}.png`)));
 }
 
 function pixelAt(pixels, width, x, y) {
@@ -187,7 +185,9 @@ describe('pilgrim walk sprites', () => {
           const prev = ankleRows[i - 1];
           const next = ankleRows[i];
           const backwardJump =
-            sign > 0 ? Math.min(...prev) - Math.min(...next) : Math.max(...next) - Math.max(...prev);
+            sign > 0
+              ? Math.min(...prev) - Math.min(...next)
+              : Math.max(...next) - Math.max(...prev);
           assert.ok(
             backwardJump <= 1,
             `${label} back ankle kinks backward between y=${50 + i} and y=${51 + i}`,

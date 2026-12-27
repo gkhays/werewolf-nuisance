@@ -114,18 +114,29 @@ def main() -> None:
     for direction in DIRECTIONS:
         breath_from(PILGRIM / f"idle-{direction}-0.png", PILGRIM / f"idle-{direction}-1.png")
 
-    save_strip(
-        GEN / "pilgrim-walk-down-strip.jpg",
-        [PILGRIM / f"walk-down-{i}.png" for i in range(4)],
-    )
-    save_strip(
-        GEN / "pilgrim-walk-up-strip.jpg",
-        [PILGRIM / f"walk-up-{i}.png" for i in range(4)],
-    )
-    save_strip(
-        GEN / "pilgrim-walk-right-strip.jpg",
-        [PILGRIM / f"walk-right-{i}.png" for i in range(4)],
-    )
+    walk_sources = {
+        "down": [
+            GEN / "pilgrim-walk-down-0-src.jpg",
+            GEN / "pilgrim-walk-down-1-src-v2.jpg",
+            GEN / "pilgrim-walk-down-2-src.jpg",
+            GEN / "pilgrim-walk-down-3-src-v2.jpg",
+        ],
+        "up": [
+            GEN / "pilgrim-walk-up-0-src.jpg",
+            GEN / "pilgrim-walk-up-1-src-v2.jpg",
+            GEN / "pilgrim-walk-up-2-src-v7.jpg",
+            GEN / "pilgrim-walk-up-3-src-v2.jpg",
+        ],
+        "right": [
+            GEN / "pilgrim-walk-right-0-src.jpg",
+            GEN / "pilgrim-walk-right-1-src.jpg",
+            GEN / "pilgrim-walk-right-2-src.jpg",
+            GEN / "pilgrim-walk-right-3-src.jpg",
+        ],
+    }
+    for direction, sources in walk_sources.items():
+        for i, src in enumerate(sources):
+            convert_fit(src, PILGRIM / f"walk-{direction}-{i}.png")
     mirror_frames(
         [PILGRIM / f"walk-right-{i}.png" for i in range(4)],
         [PILGRIM / f"walk-left-{i}.png" for i in range(4)],

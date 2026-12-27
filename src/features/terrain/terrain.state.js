@@ -1,5 +1,12 @@
 import { dist, facingToward } from '../../lib/geometry.js';
-import { centerOf, createPackWolf, createPilgrim, createWolf, setAnim } from './actors.js';
+import {
+  centerOf,
+  createPackWolf,
+  createPilgrim,
+  createWolf,
+  randomPilgrimVariant,
+  setAnim,
+} from './actors.js';
 import {
   bulletHitsTree,
   hasLineOfSight,
@@ -266,13 +273,13 @@ function pickSpawnSpot(state) {
 
 function createOpeningPilgrim(state) {
   const spot = pickSpawnSpot(state);
-  return createPilgrim(spot.x, spot.y, spot.waypoint);
+  return createPilgrim(spot.x, spot.y, spot.waypoint, randomPilgrimVariant());
 }
 
 function spawnReplacementPilgrim(state) {
   if (livingPilgrims(state).length >= desiredPilgrimCount(state)) return;
   const spot = pickSpawnSpot(state);
-  const spawned = createPilgrim(spot.x, spot.y, spot.waypoint);
+  const spawned = createPilgrim(spot.x, spot.y, spot.waypoint, randomPilgrimVariant());
   spawned.spawnGrace = SPAWN_GRACE;
   state.pilgrims.push(spawned);
 }
@@ -599,7 +606,9 @@ function updatePilgrim(state, pilgrim, dt) {
       pilgrim.frame += 1;
     }
     if (pilgrim.frame >= 3 && pilgrim.frameTime >= step) {
-      state.pack.push(createPackWolf(pilgrim.x, pilgrim.y, pilgrim.facing));
+      state.pack.push(
+        createPackWolf(pilgrim.x, pilgrim.y, pilgrim.facing, pilgrim.variant ?? 'male'),
+      );
       pilgrim.phase = 'joined';
       queueReplacementSpawns(state);
     }
@@ -768,6 +777,7 @@ export function getPublicState(state) {
       frame: member.frame,
       attacking: member.attacking,
       dead: member.dead,
+      variant: member.variant ?? 'male',
     })),
     pilgrims: state.pilgrims.map((pilgrim) => ({
       x: pilgrim.x,
@@ -781,6 +791,7 @@ export function getPublicState(state) {
       phase: pilgrim.phase,
       joinsPack: pilgrim.joinsPack,
       ghostTime: pilgrim.ghostTime,
+      variant: pilgrim.variant ?? 'male',
     })),
     bullets: state.bullets.map((b) => ({ x: b.x, y: b.y })),
     pendingSpawns: state.pendingSpawns.slice(),

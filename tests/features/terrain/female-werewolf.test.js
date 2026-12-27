@@ -98,6 +98,38 @@ function opaqueCount(pixels) {
   return count;
 }
 
+function thinDetachedPixels(femalePixels, malePixels, width, height) {
+  const opaque = (pixels, x, y) => pixels[(y * width + x) * 4 + 3] > 0;
+  const male = [];
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      if (opaque(malePixels, x, y)) male.push([x, y]);
+    }
+  }
+  let thin = 0;
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      if (!opaque(femalePixels, x, y) || opaque(malePixels, x, y)) continue;
+      let nearest = width + height;
+      for (const [mx, my] of male) {
+        nearest = Math.min(nearest, Math.abs(mx - x) + Math.abs(my - y));
+      }
+      let neighbors = 0;
+      for (let dy = -1; dy <= 1; dy += 1) {
+        for (let dx = -1; dx <= 1; dx += 1) {
+          if (dx === 0 && dy === 0) continue;
+          const xx = x + dx;
+          const yy = y + dy;
+          if (xx < 0 || yy < 0 || xx >= width || yy >= height) continue;
+          if (opaque(femalePixels, xx, yy)) neighbors += 1;
+        }
+      }
+      if (nearest > 2 && neighbors <= 3) thin += 1;
+    }
+  }
+  return thin;
+}
+
 function pixelDiff(a, b) {
   let changed = 0;
   for (let i = 0; i < a.length; i += 4) {
@@ -145,6 +177,22 @@ describe('female werewolf transformation', () => {
       assert.equal(female.width, 64);
       assert.equal(female.height, 64);
       assert.ok(opaqueCount(female.pixels) > 40, `${name} looks empty`);
+    }
+  });
+
+  it('keeps the side-view mane attached instead of flying strands', () => {
+    const sideFrames = DIRECTIONS.filter((direction) => direction === 'left' || direction === 'right').flatMap(
+      (direction) => [
+        `idle-${direction}-0.png`,
+        `walk-${direction}-0.png`,
+        `attack-${direction}-2.png`,
+      ],
+    );
+    for (const name of sideFrames) {
+      const male = decodePngRgba(join(ROOT, 'assets/werewolf', name));
+      const female = decodePngRgba(join(ROOT, 'assets/werewolf-female', name));
+      const thin = thinDetachedPixels(female.pixels, male.pixels, female.width, female.height);
+      assert.ok(thin < 8, `${name} has ${thin} flying mane pixels`);
     }
   });
 

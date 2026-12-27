@@ -181,30 +181,34 @@ def _add_mane(img: np.ndarray, direction: str) -> None:
                 for x in range(left + 1, right):
                     if img[y, x, 3] == 0:
                         img[y, x] = HAIR_MID if (x + y) % 2 == 0 else HAIR_DARK
-    elif direction == "left":
-        for y in range(hy0 + 1, hang_end + 1):
+    elif direction in ("left", "right"):
+        # A side mane has to stay on the back of the head. Extending every
+        # body row by several diagonal pixels reads as strands flying off.
+        outward = 1 if direction == "left" else -1
+        neck_end = min(63, hy0 + max(hy1 - hy0, int(height * 0.42)))
+        back_xs = []
+        for y in range(hy0, min(63, head_end) + 1):
             span = _row_span(alpha, y)
             if span is None:
                 continue
-            _left, right = span
-            hang = 6 if y <= head_end else 4
-            for i in range(1, hang + 1):
-                shade = HAIR_MID if i < hang - 1 else HAIR_DARK
-                x = right + i
-                yy = min(63, y + (i // 2))
-                _paint_hair_column(img, x, yy, yy, shade)
-    else:
-        for y in range(hy0 + 1, hang_end + 1):
-            span = _row_span(alpha, y)
-            if span is None:
+            left, right = span
+            if right < hx0 or left > hx1:
                 continue
-            left, _right = span
-            hang = 6 if y <= head_end else 4
-            for i in range(1, hang + 1):
-                shade = HAIR_MID if i < hang - 1 else HAIR_DARK
-                x = left - i
-                yy = min(63, y + (i // 2))
-                _paint_hair_column(img, x, yy, yy, shade)
+            back_xs.append(right if direction == "left" else left)
+        if not back_xs:
+            return
+        back_x = max(back_xs) if direction == "left" else min(back_xs)
+        for y in range(hy0 + 1, neck_end + 1):
+            for i in range(1, 3):
+                x = back_x + outward * i
+                toward = x - outward
+                if not (0 <= x < 64 and 0 <= toward < 64):
+                    continue
+                if img[y, toward, 3] == 0:
+                    continue
+                shade = HAIR_MID if i == 1 else HAIR_DARK
+                if img[y, x, 3] == 0:
+                    img[y, x] = shade
 
 
 def _reshape_body(img: np.ndarray) -> None:

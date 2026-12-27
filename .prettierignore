@@ -3,4 +3,5 @@ dist/
 coverage/
 assets/
 tools/
+graphify-out/
 package-lock.json

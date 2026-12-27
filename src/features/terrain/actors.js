@@ -33,6 +33,31 @@ export function randomPilgrimVariant() {
   return Math.random() < 0.5 ? 'female' : 'male';
 }
 
+export function createHunter(x = 18, y = 48, variant = 'male') {
+  return {
+    x,
+    y,
+    variant,
+    facing: 'down',
+    anim: 'idle',
+    frame: 0,
+    frameTime: 0,
+    attacking: false,
+    shooting: false,
+    shotFired: false,
+    cooldown: 0.4,
+    aimTime: 0,
+    waypoint: 1,
+    dead: false,
+    health: 3,
+    hurtTime: 0,
+    spawnGrace: 0,
+    detour: 0,
+    target: null,
+    locked: false,
+  };
+}
+
 export function createPilgrim(x = 18, y = 48, waypoint = 1, variant = 'male') {
   return {
     x,

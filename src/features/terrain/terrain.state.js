@@ -1,6 +1,7 @@
 import { dist, facingToward } from '../../lib/geometry.js';
 import {
   centerOf,
+  createHunter,
   createPackWolf,
   createPilgrim,
   createWolf,
@@ -25,6 +26,12 @@ import {
   GHOST_DURATION,
   GHOST_FPS,
   GRAY_PACK_CAP,
+  HUNTER_AIM_TIME,
+  HUNTER_BULLET_SPEED,
+  HUNTER_HURT_TIME,
+  HUNTER_KILLS,
+  HUNTER_LOCK_RANGE,
+  HUNTER_SPEED,
   IDLE_FPS,
   KEY_DIR,
   LOCK_RANGE,
@@ -59,6 +66,8 @@ export function createTerrainState() {
     pilgrims: [],
     pack: [],
     grays: [],
+    hunter: null,
+    hunterSummoned: false,
     bullets: [],
     pendingSpawns: [],
     camera: { x: 0, y: 0 },
@@ -75,6 +84,8 @@ export function resetMatch(state) {
   Object.assign(state.wolf, createWolf());
   state.pack = [];
   state.grays = [];
+  state.hunter = null;
+  state.hunterSummoned = false;
   state.bullets.length = 0;
   state.pendingSpawns.length = 0;
   state.pilgrimKills = 0;
@@ -153,6 +164,10 @@ function livingPilgrims(state) {
   return state.pilgrims.filter((pilgrim) => pilgrim.phase === 'alive');
 }
 
+function livingHunter(state) {
+  return state.hunter && !state.hunter.dead ? state.hunter : null;
+}
+
 function nearestWolf(state, from) {
   let best = null;
   let bestDist = Infinity;
@@ -171,6 +186,7 @@ export function startAttack(state) {
   const { wolf } = state;
   if (wolf.attacking || wolf.dead) return;
   wolf.attacking = true;
+  wolf.struckHunter = false;
   wolf.facing = currentFacingFromKeys(wolf);
   setAnim(wolf, 'attack');
 }
@@ -178,6 +194,7 @@ export function startAttack(state) {
 function startPackAttack(member, prey) {
   if (member.attacking || member.dead) return;
   member.attacking = true;
+  member.struckHunter = false;
   member.facing = facingToward(centerOf(member), centerOf(prey));
   setAnim(member, 'attack');
 }
@@ -246,6 +263,8 @@ function nearestThreatDistance(state, x, y) {
   livingPilgrims(state).forEach((pilgrim) => {
     nearest = Math.min(nearest, dist(centerOf(pilgrim), point));
   });
+  const hunter = livingHunter(state);
+  if (hunter) nearest = Math.min(nearest, dist(centerOf(hunter), point));
   return nearest;
 }
 
@@ -330,6 +349,17 @@ function hitPilgrim(state, pilgrim) {
   pilgrim.phase = 'dying';
   state.pilgrimKills += 1;
   startDeath(pilgrim);
+  maybeSummonHunter(state);
+}
+
+function maybeSummonHunter(state) {
+  if (state.hunterSummoned || state.pilgrimKills < HUNTER_KILLS) return;
+  const spot = pickSpawnSpot(state);
+  const hunter = createHunter(spot.x, spot.y, randomPilgrimVariant());
+  hunter.waypoint = spot.waypoint;
+  hunter.spawnGrace = SPAWN_GRACE;
+  state.hunter = hunter;
+  state.hunterSummoned = true;
 }
 
 function meleeInWindow(attacker, victim) {
@@ -347,6 +377,12 @@ function meleeInWindow(attacker, victim) {
 
 function canMeleeVictim(state, attacker, victim) {
   if (victim === attacker) return false;
+  if (state.hunter && victim === state.hunter) {
+    return !victim.dead && victim.spawnGrace <= 0 && attacker !== state.hunter;
+  }
+  if (attacker === state.hunter) {
+    return livingWolves(state).includes(victim);
+  }
   if (state.pilgrims.includes(victim)) {
     return victim.phase === 'alive' && victim.spawnGrace <= 0;
   }
@@ -360,12 +396,38 @@ function canMeleeVictim(state, attacker, victim) {
   return false;
 }
 
+function hitHunter(state, hunter) {
+  if (!hunter || hunter.dead || hunter.spawnGrace > 0) return;
+  hunter.health -= 1;
+  hunter.hurtTime = HUNTER_HURT_TIME;
+  hunter.attacking = false;
+  hunter.shooting = false;
+  if (hunter.health <= 0) {
+    hunter.health = 0;
+    startDeath(hunter);
+    return;
+  }
+  setAnim(hunter, 'hurt');
+}
+
 function tryMeleeHits(state, attacker) {
-  livingPilgrims(state).forEach((pilgrim) => {
-    if (canMeleeVictim(state, attacker, pilgrim) && meleeInWindow(attacker, pilgrim)) {
-      hitPilgrim(state, pilgrim);
-    }
-  });
+  if (attacker !== state.hunter) {
+    livingPilgrims(state).forEach((pilgrim) => {
+      if (canMeleeVictim(state, attacker, pilgrim) && meleeInWindow(attacker, pilgrim)) {
+        hitPilgrim(state, pilgrim);
+      }
+    });
+  }
+  const hunter = livingHunter(state);
+  if (
+    hunter &&
+    !attacker.struckHunter &&
+    canMeleeVictim(state, attacker, hunter) &&
+    meleeInWindow(attacker, hunter)
+  ) {
+    attacker.struckHunter = true;
+    hitHunter(state, hunter);
+  }
   livingWolves(state).forEach((victim) => {
     if (canMeleeVictim(state, attacker, victim) && meleeInWindow(attacker, victim)) {
       startDeath(victim);
@@ -373,17 +435,18 @@ function tryMeleeHits(state, attacker) {
   });
 }
 
-function spawnBullet(state, pilgrim, target) {
-  const from = centerOf(pilgrim);
+function spawnBullet(state, shooter, target, speed = BULLET_SPEED, from = 'pilgrim') {
+  const origin = centerOf(shooter);
   const to = centerOf(target);
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
+  const dx = to.x - origin.x;
+  const dy = to.y - origin.y;
   const len = Math.hypot(dx, dy) || 1;
   state.bullets.push({
-    x: from.x,
-    y: from.y,
-    vx: (dx / len) * BULLET_SPEED,
-    vy: (dy / len) * BULLET_SPEED,
+    x: origin.x,
+    y: origin.y,
+    vx: (dx / len) * speed,
+    vy: (dy / len) * speed,
+    from,
   });
 }
 
@@ -406,12 +469,12 @@ function advanceDeath(actor, dt) {
   return actor.frame >= 3;
 }
 
-function steerPilgrim(pilgrim, tx, ty, dt) {
+function steerPilgrim(pilgrim, tx, ty, dt, speed = PILGRIM_SPEED) {
   const dx = tx - pilgrim.x;
   const dy = ty - pilgrim.y;
   const len = Math.hypot(dx, dy);
   if (len < 0.001) return 0;
-  const step = Math.min(len, PILGRIM_SPEED * dt);
+  const step = Math.min(len, speed * dt);
   const dirX = dx / len;
   const dirY = dy / len;
   const startX = pilgrim.x;
@@ -461,6 +524,7 @@ function updateWolf(state, dt) {
       tryMeleeHits(state, wolf);
       if (wolf.frame >= 4) {
         wolf.attacking = false;
+        wolf.struckHunter = false;
         wolf.frame = 0;
         wolf.frameTime = 0;
         break;
@@ -587,10 +651,14 @@ function nearestVisible(from, candidates) {
 }
 
 function hostilesFor(state, member) {
+  const hunter = livingHunter(state);
   if (isPlayerFaction(state, member)) {
-    return [...livingPilgrims(state), ...livingGrays(state)];
+    const hostiles = [...livingPilgrims(state), ...livingGrays(state)];
+    if (hunter) hostiles.push(hunter);
+    return hostiles;
   }
   const hostiles = [...livingPilgrims(state), ...playerFaction(state)];
+  if (hunter) hostiles.push(hunter);
   if (!grayIsPacked(state)) {
     livingGrays(state).forEach((gray) => {
       if (gray !== member) hostiles.push(gray);
@@ -614,6 +682,7 @@ function updateNpcWolf(state, member, dt, alpha) {
       tryMeleeHits(state, member);
       if (member.frame >= 4) {
         member.attacking = false;
+        member.struckHunter = false;
         member.frame = 0;
         member.frameTime = 0;
         break;
@@ -776,6 +845,117 @@ function updatePilgrim(state, pilgrim, dt) {
   }
 }
 
+function updateHunter(state, dt) {
+  const hunter = state.hunter;
+  if (!hunter) return;
+
+  hunter.hurtTime = Math.max(0, hunter.hurtTime - dt);
+
+  if (hunter.dead) {
+    advanceDeath(hunter, dt);
+    return;
+  }
+
+  hunter.spawnGrace = Math.max(0, hunter.spawnGrace - dt);
+  hunter.cooldown = Math.max(0, hunter.cooldown - dt);
+
+  if (hunter.attacking) {
+    hunter.frameTime += dt;
+    const step = 1 / ATTACK_FPS;
+    while (hunter.frameTime >= step) {
+      hunter.frameTime -= step;
+      hunter.frame += 1;
+      tryMeleeHits(state, hunter);
+      if (hunter.frame >= 4) {
+        hunter.attacking = false;
+        hunter.frame = 0;
+        hunter.frameTime = 0;
+        break;
+      }
+    }
+    return;
+  }
+
+  const target = nearestWolf(state, hunter);
+  hunter.target = target;
+  const hunterCenter = centerOf(hunter);
+  const targetDist = target ? dist(centerOf(target), hunterCenter) : Infinity;
+  hunter.locked =
+    !!target && targetDist <= HUNTER_LOCK_RANGE && hasLineOfSight(hunterCenter, centerOf(target));
+
+  if (hunter.shooting) {
+    if (target) hunter.facing = facingToward(hunterCenter, centerOf(target));
+    hunter.frameTime += dt;
+    const step = 1 / SHOOT_FPS;
+    while (hunter.frameTime >= step) {
+      hunter.frameTime -= step;
+      hunter.frame += 1;
+      if (hunter.frame === 2 && !hunter.shotFired && target && !target.dead) {
+        spawnBullet(state, hunter, target, HUNTER_BULLET_SPEED, 'hunter');
+        hunter.shotFired = true;
+      }
+      if (hunter.frame >= 4) {
+        hunter.shooting = false;
+        hunter.shotFired = false;
+        hunter.cooldown = 0.55;
+        hunter.frame = 0;
+        hunter.frameTime = 0;
+        break;
+      }
+    }
+    return;
+  }
+
+  if (target && targetDist <= MELEE_RANGE - 1) {
+    hunter.attacking = true;
+    hunter.facing = facingToward(hunterCenter, centerOf(target));
+    setAnim(hunter, 'attack');
+    return;
+  }
+
+  if (hunter.locked && target) {
+    hunter.facing = facingToward(hunterCenter, centerOf(target));
+    setAnim(hunter, 'idle');
+    hunter.aimTime += dt;
+    if (hunter.cooldown <= 0 && hunter.aimTime >= HUNTER_AIM_TIME) {
+      hunter.shooting = true;
+      hunter.shotFired = false;
+      hunter.aimTime = 0;
+      setAnim(hunter, 'shoot');
+    }
+  } else if (target) {
+    hunter.aimTime = 0;
+    if (moveToward(hunter, target, HUNTER_SPEED, dt) <= 0.01) setAnim(hunter, 'idle');
+  } else {
+    hunter.aimTime = 0;
+    const waypoint = PATROL[hunter.waypoint];
+    const dx = waypoint.x - hunter.x;
+    const dy = waypoint.y - hunter.y;
+    const len = Math.hypot(dx, dy);
+    if (len < 0.75) {
+      hunter.waypoint = (hunter.waypoint + 1) % PATROL.length;
+      hunter.detour = 0;
+    } else {
+      const before = centerOf(hunter);
+      const moved = steerPilgrim(hunter, waypoint.x, waypoint.y, dt, HUNTER_SPEED);
+      if (moved > 0.01) {
+        hunter.facing = facingToward(before, centerOf(hunter));
+        setAnim(hunter, 'walk');
+      } else {
+        setAnim(hunter, 'idle');
+      }
+    }
+  }
+
+  hunter.frameTime += dt;
+  const fps = hunter.anim === 'idle' || hunter.anim === 'hurt' ? IDLE_FPS : WALK_FPS;
+  const length = hunter.anim === 'idle' || hunter.anim === 'hurt' ? 2 : 4;
+  while (hunter.frameTime >= 1 / fps) {
+    hunter.frameTime -= 1 / fps;
+    hunter.frame = (hunter.frame + 1) % length;
+  }
+}
+
 function updateBullets(state, dt) {
   for (let i = state.bullets.length - 1; i >= 0; i--) {
     const bullet = state.bullets[i];
@@ -806,6 +986,7 @@ export function updateTerrain(state, dt) {
   separatePack(state);
   state.pilgrims.forEach((pilgrim) => updatePilgrim(state, pilgrim, dt));
   state.pilgrims = state.pilgrims.filter((pilgrim) => pilgrim.phase !== 'joined');
+  updateHunter(state, dt);
   for (let i = state.pendingSpawns.length - 1; i >= 0; i--) {
     state.pendingSpawns[i] -= dt;
     if (state.pendingSpawns[i] <= 0) {
@@ -822,10 +1003,16 @@ export function statusText(state) {
   const livePack = livingPack(state).length;
   const liveGrays = livingGrays(state).length;
   const hunt = desiredPilgrimCount(state);
+  const hunterStatus = !state.hunter
+    ? ''
+    : state.hunter.dead
+      ? '  ·  Hunter: down'
+      : `  ·  Hunter: ${state.hunter.health}`;
   return (
     `Wolf: ${state.wolf.x.toFixed(0)},${state.wolf.y.toFixed(0)} ${state.wolf.facing} ${wolfState}` +
     `  ·  Pack: ${livePack}  ·  Gray: ${liveGrays}  ·  Kills: ${state.pilgrimKills}  ·  Hunt: ${hunt}` +
-    `  ·  Pilgrims: ${livePilgrims}  ·  Bullets: ${state.bullets.length}`
+    `  ·  Pilgrims: ${livePilgrims}  ·  Bullets: ${state.bullets.length}` +
+    hunterStatus
   );
 }
 
@@ -897,6 +1084,22 @@ export function getPublicState(state) {
     pendingSpawns: state.pendingSpawns.slice(),
     pilgrimKills: state.pilgrimKills,
     huntSize: desiredPilgrimCount(state),
+    hunterSummoned: state.hunterSummoned,
+    hunter: state.hunter
+      ? {
+          x: state.hunter.x,
+          y: state.hunter.y,
+          facing: state.hunter.facing,
+          anim: state.hunter.anim,
+          frame: state.hunter.frame,
+          attacking: state.hunter.attacking,
+          shooting: state.hunter.shooting,
+          dead: state.hunter.dead,
+          health: state.hunter.health,
+          hurtTime: state.hunter.hurtTime,
+          variant: state.hunter.variant ?? 'male',
+        }
+      : null,
     gameOver: state.wolf.dead,
     trees: TREES.map((tree) => ({ x: tree.x, y: tree.y, kind: tree.kind })),
   };

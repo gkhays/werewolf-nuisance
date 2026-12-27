@@ -28,6 +28,7 @@ export const SHOOT_FPS = 8;
 export const DEATH_FPS = 7;
 export const TRANSFORM_FPS = 2;
 export const PACK_CAP = 5;
+export const GRAY_PACK_CAP = PACK_CAP;
 export const SUSPICION_KILLS = 3;
 export const ALARM_KILLS = 10;
 export const STARTING_PILGRIMS = 1;

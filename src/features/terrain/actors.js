@@ -53,6 +53,7 @@ export function createPilgrim(x = 18, y = 48, waypoint = 1, variant = 'male') {
     target: null,
     spawnGrace: 0,
     joinsPack: false,
+    joinsGray: false,
     ghostTime: 0,
     detour: 0,
   };

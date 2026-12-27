@@ -75,6 +75,7 @@ describe('terrain state', () => {
     const state = createTerrainState();
     assert.equal(state.pilgrims.length, 1);
     assert.equal(state.pack.length, 0);
+    assert.equal(state.grays.length, 0);
     assert.equal(desiredPilgrimCount(state), 1);
   });
 
@@ -91,10 +92,12 @@ describe('terrain state', () => {
     const state = createTerrainState();
     state.pilgrimKills = 10;
     state.pack.push({ dead: false });
+    state.grays.push({ dead: false });
     state.bullets.push({ x: 1, y: 1 });
     resetMatch(state);
     assert.equal(state.pilgrimKills, 0);
     assert.equal(state.pack.length, 0);
+    assert.equal(state.grays.length, 0);
     assert.equal(state.bullets.length, 0);
     assert.equal(desiredPilgrimCount(state), 1);
   });
@@ -189,7 +192,11 @@ describe('terrain state', () => {
       assert.ok(spawned);
       assertWalkableSpawn(spawned);
       spots.add(spawnKey(spawned));
-      const threats = [state.wolf, ...state.pack.filter((member) => !member.dead)];
+      const threats = [
+        state.wolf,
+        ...state.pack.filter((member) => !member.dead),
+        ...state.grays.filter((member) => !member.dead),
+      ];
       threats.forEach((threat) => {
         assert.ok(dist(centerOf(spawned), centerOf(threat)) >= LOCK_RANGE);
       });

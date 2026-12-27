@@ -8,6 +8,8 @@ export function loadTerrainAssets({ onReady, onError }) {
     werewolfDeath: new Image(),
     werewolfFemale: new Image(),
     werewolfFemaleDeath: new Image(),
+    werewolfGray: new Image(),
+    werewolfGrayDeath: new Image(),
     pilgrim: new Image(),
     pilgrimFemale: new Image(),
     pilgrimDeath: [new Image(), new Image(), new Image(), new Image()],
@@ -21,7 +23,7 @@ export function loadTerrainAssets({ onReady, onError }) {
 
   let loaded = 0;
   const loadTotal =
-    11 + images.pilgrimDeath.length + images.pilgrimFemaleDeath.length + images.trees.length;
+    13 + images.pilgrimDeath.length + images.pilgrimFemaleDeath.length + images.trees.length;
 
   function onAssetLoad() {
     loaded += 1;
@@ -49,6 +51,8 @@ export function loadTerrainAssets({ onReady, onError }) {
   );
   watch(images.werewolfFemale, ASSET_PATHS.werewolfFemale, 'female werewolf sheet');
   watch(images.werewolfFemaleDeath, ASSET_PATHS.werewolfFemaleDeath, 'female werewolf death sheet');
+  watch(images.werewolfGray, ASSET_PATHS.werewolfGray, 'gray werewolf sheet');
+  watch(images.werewolfGrayDeath, ASSET_PATHS.werewolfGrayDeath, 'gray werewolf death sheet');
   watch(images.pilgrim, ASSET_PATHS.pilgrim, 'pilgrim sheet');
   watch(images.pilgrimFemale, ASSET_PATHS.pilgrimFemale, 'pilgrim female sheet');
   watch(images.transform, ASSET_PATHS.transform, 'transform sheet');

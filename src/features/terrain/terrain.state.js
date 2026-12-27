@@ -24,6 +24,7 @@ import {
   DEATH_FPS,
   GHOST_DURATION,
   GHOST_FPS,
+  GRAY_PACK_CAP,
   IDLE_FPS,
   KEY_DIR,
   LOCK_RANGE,
@@ -57,6 +58,7 @@ export function createTerrainState() {
     wolf: createWolf(),
     pilgrims: [],
     pack: [],
+    grays: [],
     bullets: [],
     pendingSpawns: [],
     camera: { x: 0, y: 0 },
@@ -72,6 +74,7 @@ export function createTerrainState() {
 export function resetMatch(state) {
   Object.assign(state.wolf, createWolf());
   state.pack = [];
+  state.grays = [];
   state.bullets.length = 0;
   state.pendingSpawns.length = 0;
   state.pilgrimKills = 0;
@@ -107,13 +110,43 @@ function movementVector(wolf) {
   return { dx, dy };
 }
 
-function livingWolves(state) {
+function livingOf(list) {
+  return list.filter((member) => !member.dead);
+}
+
+function livingPack(state) {
+  return livingOf(state.pack);
+}
+
+function livingGrays(state) {
+  return livingOf(state.grays);
+}
+
+function playerFaction(state) {
   const wolves = [];
   if (!state.wolf.dead) wolves.push(state.wolf);
-  state.pack.forEach((member) => {
-    if (!member.dead) wolves.push(member);
-  });
+  livingPack(state).forEach((member) => wolves.push(member));
   return wolves;
+}
+
+function livingWolves(state) {
+  return [...playerFaction(state), ...livingGrays(state)];
+}
+
+function isPlayerFaction(state, actor) {
+  return actor === state.wolf || state.pack.includes(actor);
+}
+
+function isGray(state, actor) {
+  return state.grays.includes(actor);
+}
+
+function grayIsPacked(state) {
+  return livingGrays(state).length >= 2;
+}
+
+function grayAlpha(state) {
+  return livingGrays(state)[0] || null;
 }
 
 function livingPilgrims(state) {
@@ -124,20 +157,6 @@ function nearestWolf(state, from) {
   let best = null;
   let bestDist = Infinity;
   livingWolves(state).forEach((candidate) => {
-    if (!hasLineOfSight(centerOf(from), centerOf(candidate))) return;
-    const d = dist(centerOf(from), centerOf(candidate));
-    if (d < bestDist) {
-      bestDist = d;
-      best = candidate;
-    }
-  });
-  return best;
-}
-
-function nearestPilgrim(state, from) {
-  let best = null;
-  let bestDist = Infinity;
-  livingPilgrims(state).forEach((candidate) => {
     if (!hasLineOfSight(centerOf(from), centerOf(candidate))) return;
     const d = dist(centerOf(from), centerOf(candidate));
     if (d < bestDist) {
@@ -218,8 +237,11 @@ function nearestThreatDistance(state, x, y) {
   const point = { x: x + SPRITE / 2, y: y + SPRITE / 2 };
   let nearest = Infinity;
   if (!state.wolf.dead) nearest = Math.min(nearest, dist(centerOf(state.wolf), point));
-  state.pack.forEach((member) => {
-    if (!member.dead) nearest = Math.min(nearest, dist(centerOf(member), point));
+  livingPack(state).forEach((member) => {
+    nearest = Math.min(nearest, dist(centerOf(member), point));
+  });
+  livingGrays(state).forEach((member) => {
+    nearest = Math.min(nearest, dist(centerOf(member), point));
   });
   livingPilgrims(state).forEach((pilgrim) => {
     nearest = Math.min(nearest, dist(centerOf(pilgrim), point));
@@ -284,38 +306,70 @@ function spawnReplacementPilgrim(state) {
   state.pilgrims.push(spawned);
 }
 
-function packSlotsUsed(state) {
-  const living = state.pack.filter((member) => !member.dead).length;
-  const incoming = state.pilgrims.filter(
-    (pilgrim) => pilgrim.joinsPack && (pilgrim.phase === 'dying' || pilgrim.phase === 'transform'),
+function incomingConverts(state, flag) {
+  return state.pilgrims.filter(
+    (pilgrim) => pilgrim[flag] && (pilgrim.phase === 'dying' || pilgrim.phase === 'transform'),
   ).length;
-  return living + incoming;
+}
+
+function packSlotsUsed(state) {
+  return livingPack(state).length + incomingConverts(state, 'joinsPack');
+}
+
+function graySlotsUsed(state) {
+  return livingGrays(state).length + incomingConverts(state, 'joinsGray');
 }
 
 function hitPilgrim(state, pilgrim) {
   if (pilgrim.phase !== 'alive' || pilgrim.spawnGrace > 0) return;
-  pilgrim.joinsPack = packSlotsUsed(state) < PACK_CAP;
+  if (packSlotsUsed(state) < PACK_CAP) {
+    pilgrim.joinsPack = true;
+  } else if (graySlotsUsed(state) < GRAY_PACK_CAP) {
+    pilgrim.joinsGray = true;
+  }
   pilgrim.phase = 'dying';
   state.pilgrimKills += 1;
   startDeath(pilgrim);
 }
 
-function meleeHitsPilgrim(attacker, pilgrim) {
-  if (pilgrim.phase !== 'alive' || pilgrim.spawnGrace > 0 || attacker.dead) return false;
+function meleeInWindow(attacker, victim) {
+  if (attacker.dead || victim.dead) return false;
   if (attacker.anim !== 'attack' || attacker.frame < 1 || attacker.frame > 2) return false;
   const a = centerOf(attacker);
-  const p = centerOf(pilgrim);
-  if (dist(a, p) > MELEE_RANGE) return false;
-  if (attacker.facing === 'left' && p.x > a.x + MELEE_FACING_SLACK) return false;
-  if (attacker.facing === 'right' && p.x < a.x - MELEE_FACING_SLACK) return false;
-  if (attacker.facing === 'up' && p.y > a.y + MELEE_FACING_SLACK) return false;
-  if (attacker.facing === 'down' && p.y < a.y - MELEE_FACING_SLACK) return false;
+  const v = centerOf(victim);
+  if (dist(a, v) > MELEE_RANGE) return false;
+  if (attacker.facing === 'left' && v.x > a.x + MELEE_FACING_SLACK) return false;
+  if (attacker.facing === 'right' && v.x < a.x - MELEE_FACING_SLACK) return false;
+  if (attacker.facing === 'up' && v.y > a.y + MELEE_FACING_SLACK) return false;
+  if (attacker.facing === 'down' && v.y < a.y - MELEE_FACING_SLACK) return false;
   return true;
+}
+
+function canMeleeVictim(state, attacker, victim) {
+  if (victim === attacker) return false;
+  if (state.pilgrims.includes(victim)) {
+    return victim.phase === 'alive' && victim.spawnGrace <= 0;
+  }
+  if (isPlayerFaction(state, attacker)) {
+    return isGray(state, victim) && !victim.dead;
+  }
+  if (isGray(state, attacker)) {
+    if (isPlayerFaction(state, victim) && !victim.dead) return true;
+    return isGray(state, victim) && !victim.dead && !grayIsPacked(state);
+  }
+  return false;
 }
 
 function tryMeleeHits(state, attacker) {
   livingPilgrims(state).forEach((pilgrim) => {
-    if (meleeHitsPilgrim(attacker, pilgrim)) hitPilgrim(state, pilgrim);
+    if (canMeleeVictim(state, attacker, pilgrim) && meleeInWindow(attacker, pilgrim)) {
+      hitPilgrim(state, pilgrim);
+    }
+  });
+  livingWolves(state).forEach((victim) => {
+    if (canMeleeVictim(state, attacker, victim) && meleeInWindow(attacker, victim)) {
+      startDeath(victim);
+    }
   });
 }
 
@@ -437,25 +491,19 @@ function updateWolf(state, dt) {
   }
 }
 
-function followSlot(state, member) {
-  const living = state.pack.filter((entry) => !entry.dead);
+function followSlot(alpha, followers, member) {
+  const living = followers.filter((entry) => !entry.dead);
   const index = Math.max(0, living.indexOf(member));
   const count = Math.max(1, living.length);
   const angle = -Math.PI / 2 + (index / count) * Math.PI * 2;
-  const c = centerOf(state.wolf);
+  const c = centerOf(alpha);
   return {
     x: c.x + Math.cos(angle) * PACK_FOLLOW,
     y: c.y + Math.sin(angle) * PACK_FOLLOW,
   };
 }
 
-function separatePack(state) {
-  const wolves = [];
-  if (!state.wolf.dead) wolves.push(state.wolf);
-  state.pack.forEach((member) => {
-    if (!member.dead) wolves.push(member);
-  });
-
+function separateGroup(wolves, pinned) {
   for (let i = 0; i < wolves.length; i++) {
     for (let j = i + 1; j < wolves.length; j++) {
       const a = wolves[i];
@@ -471,10 +519,12 @@ function separatePack(state) {
         dy = (j - i) * 0.35;
         gap = Math.hypot(dx, dy);
       }
-      const push = (PACK_SPACE - gap) / (a === state.wolf || b === state.wolf ? 1 : 2);
+      const aPinned = a === pinned;
+      const bPinned = b === pinned;
+      const push = (PACK_SPACE - gap) / (aPinned || bPinned ? 1 : 2);
       const nx = dx / gap;
       const ny = dy / gap;
-      if (a !== state.wolf) {
+      if (!aPinned) {
         const prevX = a.x;
         const prevY = a.y;
         a.x -= nx * push;
@@ -483,7 +533,7 @@ function separatePack(state) {
         const moved = Math.hypot(a.x - prevX, a.y - prevY);
         if (moved > 0.01 && a.anim !== 'attack' && a.anim !== 'death') setAnim(a, 'walk');
       }
-      if (b !== state.wolf) {
+      if (!bPinned) {
         const prevX = b.x;
         const prevY = b.y;
         b.x += nx * push;
@@ -494,6 +544,12 @@ function separatePack(state) {
       }
     }
   }
+}
+
+function separatePack(state) {
+  separateGroup(playerFaction(state), state.wolf);
+  const alpha = grayAlpha(state);
+  if (alpha) separateGroup(livingGrays(state), alpha);
 }
 
 function moveToward(actor, target, speed, dt) {
@@ -516,7 +572,34 @@ function moveToward(actor, target, speed, dt) {
   return moved;
 }
 
-function updatePackMember(state, member, dt) {
+function nearestVisible(from, candidates) {
+  let best = null;
+  let bestDist = Infinity;
+  candidates.forEach((candidate) => {
+    if (!hasLineOfSight(centerOf(from), centerOf(candidate))) return;
+    const d = dist(centerOf(from), centerOf(candidate));
+    if (d < bestDist) {
+      bestDist = d;
+      best = candidate;
+    }
+  });
+  return best;
+}
+
+function hostilesFor(state, member) {
+  if (isPlayerFaction(state, member)) {
+    return [...livingPilgrims(state), ...livingGrays(state)];
+  }
+  const hostiles = [...livingPilgrims(state), ...playerFaction(state)];
+  if (!grayIsPacked(state)) {
+    livingGrays(state).forEach((gray) => {
+      if (gray !== member) hostiles.push(gray);
+    });
+  }
+  return hostiles;
+}
+
+function updateNpcWolf(state, member, dt, alpha) {
   if (member.dead) {
     advanceDeath(member, dt);
     return;
@@ -539,7 +622,7 @@ function updatePackMember(state, member, dt) {
     return;
   }
 
-  const prey = nearestPilgrim(state, member);
+  const prey = nearestVisible(member, hostilesFor(state, member));
   if (prey && dist(centerOf(member), centerOf(prey)) <= PACK_HUNT_RANGE) {
     const gap = dist(centerOf(member), centerOf(prey));
     if (gap <= MELEE_RANGE - 3) {
@@ -547,15 +630,18 @@ function updatePackMember(state, member, dt) {
       return;
     }
     if (moveToward(member, prey, PACK_SPEED, dt) <= 0.01) setAnim(member, 'idle');
-  } else if (!state.wolf.dead) {
-    const slot = followSlot(state, member);
-    const wolfGap = dist(centerOf(member), centerOf(state.wolf));
+  } else if (alpha && !alpha.dead && member !== alpha) {
+    const followers = isGray(state, member)
+      ? state.grays.filter((gray) => gray !== alpha)
+      : state.pack;
+    const slot = followSlot(alpha, followers, member);
+    const alphaGap = dist(centerOf(member), centerOf(alpha));
     const slotGap = dist(centerOf(member), slot);
-    if (wolfGap > PACK_FOLLOW && slotGap >= 1) {
+    if (alphaGap > PACK_FOLLOW && slotGap >= 1) {
       if (moveToward(member, slot, PACK_SPEED, dt) <= 0.01) setAnim(member, 'idle');
     } else {
       setAnim(member, 'idle');
-      member.facing = state.wolf.facing;
+      member.facing = alpha.facing;
     }
   } else {
     setAnim(member, 'idle');
@@ -573,7 +659,7 @@ function updatePackMember(state, member, dt) {
 function updatePilgrim(state, pilgrim, dt) {
   if (pilgrim.phase === 'dying') {
     if (advanceDeath(pilgrim, dt)) {
-      if (pilgrim.joinsPack) {
+      if (pilgrim.joinsPack || pilgrim.joinsGray) {
         pilgrim.phase = 'transform';
         setAnim(pilgrim, 'transform');
       } else {
@@ -606,9 +692,9 @@ function updatePilgrim(state, pilgrim, dt) {
       pilgrim.frame += 1;
     }
     if (pilgrim.frame >= 3 && pilgrim.frameTime >= step) {
-      state.pack.push(
-        createPackWolf(pilgrim.x, pilgrim.y, pilgrim.facing, pilgrim.variant ?? 'male'),
-      );
+      const wolf = createPackWolf(pilgrim.x, pilgrim.y, pilgrim.facing, pilgrim.variant ?? 'male');
+      if (pilgrim.joinsPack) state.pack.push(wolf);
+      else if (pilgrim.joinsGray) state.grays.push(wolf);
       pilgrim.phase = 'joined';
       queueReplacementSpawns(state);
     }
@@ -714,7 +800,9 @@ function updateBullets(state, dt) {
 export function updateTerrain(state, dt) {
   if (state.paused) return;
   updateWolf(state, dt);
-  state.pack.forEach((member) => updatePackMember(state, member, dt));
+  state.pack.forEach((member) => updateNpcWolf(state, member, dt, state.wolf));
+  const alpha = grayIsPacked(state) ? grayAlpha(state) : null;
+  state.grays.forEach((member) => updateNpcWolf(state, member, dt, alpha));
   separatePack(state);
   state.pilgrims.forEach((pilgrim) => updatePilgrim(state, pilgrim, dt));
   state.pilgrims = state.pilgrims.filter((pilgrim) => pilgrim.phase !== 'joined');
@@ -731,11 +819,12 @@ export function updateTerrain(state, dt) {
 export function statusText(state) {
   const wolfState = state.wolf.dead ? 'dead' : `${state.wolf.anim} ${state.wolf.frame + 1}`;
   const livePilgrims = livingPilgrims(state).length;
-  const livePack = state.pack.filter((member) => !member.dead).length;
+  const livePack = livingPack(state).length;
+  const liveGrays = livingGrays(state).length;
   const hunt = desiredPilgrimCount(state);
   return (
     `Wolf: ${state.wolf.x.toFixed(0)},${state.wolf.y.toFixed(0)} ${state.wolf.facing} ${wolfState}` +
-    `  ·  Pack: ${livePack}  ·  Kills: ${state.pilgrimKills}  ·  Hunt: ${hunt}` +
+    `  ·  Pack: ${livePack}  ·  Gray: ${liveGrays}  ·  Kills: ${state.pilgrimKills}  ·  Hunt: ${hunt}` +
     `  ·  Pilgrims: ${livePilgrims}  ·  Bullets: ${state.bullets.length}`
   );
 }
@@ -779,6 +868,16 @@ export function getPublicState(state) {
       dead: member.dead,
       variant: member.variant ?? 'male',
     })),
+    grays: state.grays.map((member) => ({
+      x: member.x,
+      y: member.y,
+      facing: member.facing,
+      anim: member.anim,
+      frame: member.frame,
+      attacking: member.attacking,
+      dead: member.dead,
+      variant: member.variant ?? 'male',
+    })),
     pilgrims: state.pilgrims.map((pilgrim) => ({
       x: pilgrim.x,
       y: pilgrim.y,
@@ -790,6 +889,7 @@ export function getPublicState(state) {
       dead: pilgrim.dead,
       phase: pilgrim.phase,
       joinsPack: pilgrim.joinsPack,
+      joinsGray: pilgrim.joinsGray,
       ghostTime: pilgrim.ghostTime,
       variant: pilgrim.variant ?? 'male',
     })),

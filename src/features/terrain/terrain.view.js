@@ -77,6 +77,12 @@ export function createTerrainView({ ctx, statusEl, images }) {
   }
 
   function wolfSheets(state, actor) {
+    if (state.grays.includes(actor)) {
+      return {
+        sheet: images.werewolfGray,
+        death: images.werewolfGrayDeath,
+      };
+    }
     const female = actor !== state.wolf && (actor.variant ?? 'male') === 'female';
     return {
       sheet: female ? images.werewolfFemale : images.werewolf,
@@ -251,6 +257,10 @@ export function createTerrainView({ ctx, statusEl, images }) {
     const actors = [
       { y: state.wolf.y + SPRITE, draw: () => drawWolfActor(state, state.wolf) },
       ...state.pack.map((member) => ({
+        y: member.y + SPRITE,
+        draw: () => drawWolfActor(state, member),
+      })),
+      ...state.grays.map((member) => ({
         y: member.y + SPRITE,
         draw: () => drawWolfActor(state, member),
       })),

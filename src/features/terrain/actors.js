@@ -15,10 +15,11 @@ export function createWolf() {
   };
 }
 
-export function createPackWolf(x, y, facing) {
+export function createPackWolf(x, y, facing, variant = 'male') {
   return {
     x,
     y,
+    variant,
     facing: facing || 'down',
     anim: 'idle',
     frame: 0,
@@ -28,10 +29,15 @@ export function createPackWolf(x, y, facing) {
   };
 }
 
-export function createPilgrim(x = 18, y = 48, waypoint = 1) {
+export function randomPilgrimVariant() {
+  return Math.random() < 0.5 ? 'female' : 'male';
+}
+
+export function createPilgrim(x = 18, y = 48, waypoint = 1, variant = 'male') {
   return {
     x,
     y,
+    variant,
     facing: 'right',
     anim: 'walk',
     frame: 0,

@@ -76,20 +76,22 @@ export function createTerrainView({ ctx, statusEl, images }) {
     ctx.globalAlpha = 1;
   }
 
+  function wolfSheets(state, actor) {
+    const female = actor !== state.wolf && (actor.variant ?? 'male') === 'female';
+    return {
+      sheet: female ? images.werewolfFemale : images.werewolf,
+      death: female ? images.werewolfFemaleDeath : images.werewolfDeath,
+    };
+  }
+
   function drawWolfSprite(state, actor) {
+    const sheets = wolfSheets(state, actor);
     if (actor.anim === 'death') {
-      drawSheetFrame(
-        state,
-        images.werewolfDeath,
-        actor.frame,
-        DIR_ROW[actor.facing],
-        actor.x,
-        actor.y,
-      );
+      drawSheetFrame(state, sheets.death, actor.frame, DIR_ROW[actor.facing], actor.x, actor.y);
     } else {
       drawSheetFrame(
         state,
-        images.werewolf,
+        sheets.sheet,
         wolfSheetCol(actor),
         DIR_ROW[actor.facing],
         actor.x,
@@ -153,7 +155,9 @@ export function createTerrainView({ ctx, statusEl, images }) {
       pilgrim.phase === 'dying' ||
       (pilgrim.anim === 'death' && pilgrim.phase !== 'ghost')
     ) {
-      const frame = images.pilgrimDeath[pilgrim.frame];
+      const female = (pilgrim.variant ?? 'male') === 'female';
+      const deathFrames = female ? images.pilgrimFemaleDeath : images.pilgrimDeath;
+      const frame = deathFrames[pilgrim.frame];
       ctx.drawImage(
         frame,
         Math.round((pilgrim.x - state.camera.x) * SCALE),
@@ -162,11 +166,20 @@ export function createTerrainView({ ctx, statusEl, images }) {
         DRAW_SPRITE,
       );
     } else if (pilgrim.phase === 'transform') {
-      drawSheetFrame(state, images.transform, pilgrim.frame, 0, pilgrim.x, pilgrim.y);
-    } else if (pilgrim.phase !== 'ghost') {
+      const female = (pilgrim.variant ?? 'male') === 'female';
       drawSheetFrame(
         state,
-        images.pilgrim,
+        female ? images.transformFemale : images.transform,
+        pilgrim.frame,
+        0,
+        pilgrim.x,
+        pilgrim.y,
+      );
+    } else if (pilgrim.phase !== 'ghost') {
+      const female = (pilgrim.variant ?? 'male') === 'female';
+      drawSheetFrame(
+        state,
+        female ? images.pilgrimFemale : images.pilgrim,
         pilgrimSheetCol(pilgrim),
         DIR_ROW[pilgrim.facing],
         pilgrim.x,

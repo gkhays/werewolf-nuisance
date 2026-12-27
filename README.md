@@ -83,6 +83,10 @@ Columns, left to right: idle 0–1, walk 0–3, attack 0–3.
 
 A scaled overview is in `assets/werewolf/werewolf-sheet-preview.png`.
 
+A matching gray werewolf set lives in `assets/werewolf-gray/`. It uses the same frame names, directions, and sheet layout. Preview it in the terrain tester with [http://127.0.0.1:8765/terrain-tester?wolf=gray](http://127.0.0.1:8765/terrain-tester?wolf=gray). Rebuild the gray set from the brown frames with Store Python: `python tools/recolor_werewolf_gray.py`.
+
+A female werewolf set lives in `assets/werewolf-female/`. Pack members that rose from a female pilgrim use this sheet. Rebuild it from the brown frames with Store Python: `python tools/feminize_werewolf.py`.
+
 ## Sprite tester
 
 `sprite-tester.html` plays individual frames or a sliced spritesheet.
@@ -112,7 +116,7 @@ Use:
 
 Holding two direction keys moves diagonally. The werewolf faces the last direction key pressed. Attack plays in the current facing direction and holds movement until it finishes. The character stops at the terrain edges.
 
-A 17th-century pilgrim NPC patrols the map with a flintlock pistol. The pilgrim walks around tree trunks and plays the walk cycle only while moving. When a werewolf comes into range, the pilgrim locks on to the nearest living werewolf and fires a silver bullet. The bullet can be dodged. If it hits a werewolf, that werewolf plays a death animation and stays down. If the pilgrim kills you, the player werewolf, **Game Over** appears in block letters in the middle of the screen. Click **Restart** to play again.
+A 17th-century pilgrim NPC patrols the map with a flintlock pistol. Each spawn is independently either a male pilgrim or a female pilgrim (coif, apron, and skirt) with equal chance; both use the same behavior and shared ghost and skeleton art. The female pilgrim has her own death, transform, and werewolf sprites. The pilgrim walks around tree trunks and plays the walk cycle only while moving. When a werewolf comes into range, the pilgrim locks on to the nearest living werewolf and fires a silver bullet. The bullet can be dodged. If it hits a werewolf, that werewolf plays a death animation and stays down. If the pilgrim kills you, the player werewolf, **Game Over** appears in block letters in the middle of the screen. Click **Restart** to play again.
 
 A close-range left-click attack can drop a pilgrim. After the fall, the pilgrim plays a slower transformation and rises as a werewolf that joins your pack. The werewolf you control has a golden aura so you can pick it out of the pack. Pack werewolves follow you at a distance, spread out instead of stacking on top of each other, and attack nearby pilgrims. Any pack member can turn a fallen pilgrim, but the pack is capped at 5. Once the pack is full, a killed pilgrim does not transform. A ghost rises from the body into the heavens, and the corpse becomes a skeleton. Three seconds after a transformation or a ghost departure finishes, enough pilgrims spawn at random walkable spots away from the fight to restore the hunt. The hunt starts with 1 pilgrim at a random walkable spot away from the wolf. After 3 pilgrim kills, the neighboring villagers become suspicious and send another pilgrim, so 2 pilgrims stay on the hunt. After 10 pilgrim kills, the villagers send 5 pilgrims, and 5 pilgrims stay on the hunt.
 
@@ -120,4 +124,4 @@ Click **Restart** in the header to reset the werewolf, pack, pilgrims, kill coun
 
 On an iPhone, turn the phone sideways. A stick on the bottom left walks in the same 8 directions as WASD. Attack on the bottom right swings. Home and Restart sit in a thin bar over the map. If the phone is upright, the page asks you to rotate it and the match pauses. A computer still uses WASD and left click.
 
-Pilgrim frames are in `assets/pilgrim/`. Transform frames are `assets/pilgrim/transform-0.png` through `transform-3.png`. Ghost frames are `assets/pilgrim/ghost-0.png` through `ghost-3.png`. The skeleton corpse is `assets/pilgrim/skeleton.png`. Werewolf death frames are in `assets/werewolf/death-*.png`. Pine trees are in `assets/trees/`.
+Pilgrim frames are in `assets/pilgrim/` and `assets/pilgrim-female/`. Transform frames are `assets/pilgrim/transform-0.png` through `transform-3.png` and `assets/pilgrim-female/transform-0.png` through `transform-3.png`. Ghost frames are `assets/pilgrim/ghost-0.png` through `ghost-3.png`. The skeleton corpse is `assets/pilgrim/skeleton.png`. Werewolf death frames are in `assets/werewolf/death-*.png` and `assets/werewolf-female/death-*.png`. Pine trees are in `assets/trees/`. Rebuild the female transform strip with Store Python: `python tools/assemble_female_transform.py`.

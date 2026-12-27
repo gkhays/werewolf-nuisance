@@ -30,3 +30,10 @@ venv/
 
 # Superpowers
 .superpowers/
+
+# graphify (regenerate locally; commit summaries only)
+graphify-out/*
+!graphify-out/GRAPH_REPORT.md
+!graphify-out/reflections/
+graphify-out/reflections/*
+!graphify-out/reflections/LESSONS.md

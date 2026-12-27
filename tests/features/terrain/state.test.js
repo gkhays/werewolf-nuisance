@@ -1,5 +1,15 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { centerOf } from '../../../src/features/terrain/actors.js';
+import { hitsTrunk } from '../../../src/features/terrain/collision.js';
+import {
+  LOCK_RANGE,
+  MAP_H,
+  MAP_W,
+  PATROL,
+  SPRITE,
+} from '../../../src/features/terrain/constants.js';
+import { dist } from '../../../src/lib/geometry.js';
 import {
   createTerrainState,
   desiredPilgrimCount,
@@ -9,6 +19,36 @@ import {
   startAttack,
   updateTerrain,
 } from '../../../src/features/terrain/terrain.state.js';
+
+function spawnKey(pilgrim) {
+  return `${pilgrim.x},${pilgrim.y}`;
+}
+
+function assertWalkableSpawn(pilgrim) {
+  assert.ok(pilgrim.x >= 0);
+  assert.ok(pilgrim.y >= 0);
+  assert.ok(pilgrim.x <= MAP_W - SPRITE);
+  assert.ok(pilgrim.y <= MAP_H - SPRITE);
+  assert.equal(hitsTrunk(pilgrim), false);
+}
+
+function livingPilgrim(state) {
+  return state.pilgrims.find((pilgrim) => pilgrim.phase === 'alive');
+}
+
+function killLivingPilgrimAndWaitForSpawn(state) {
+  const pilgrim = livingPilgrim(state);
+  state.wolf.x = pilgrim.x;
+  state.wolf.y = pilgrim.y;
+  state.wolf.facing = 'right';
+  startAttack(state);
+  for (let i = 0; i < 200; i++) {
+    updateTerrain(state, 0.05);
+    const spawned = livingPilgrim(state);
+    if (spawned && spawned.spawnGrace > 0) return spawned;
+  }
+  return null;
+}
 
 describe('terrain state', () => {
   it('starts with one pilgrim and an empty pack', () => {
@@ -59,5 +99,56 @@ describe('terrain state', () => {
     setMatchPaused(state, true);
     resetMatch(state);
     assert.equal(state.paused, false);
+  });
+
+  it('does not always start the opening pilgrim on the same patrol corner', () => {
+    const spots = new Set();
+    for (let i = 0; i < 24; i++) {
+      spots.add(spawnKey(createTerrainState().pilgrims[0]));
+    }
+    assert.ok(spots.size > 1);
+    assert.equal(
+      [...spots].every((spot) => spot === `${PATROL[0].x},${PATROL[0].y}`),
+      false,
+    );
+  });
+
+  it('starts the opening pilgrim on a walkable spot away from the wolf', () => {
+    for (let i = 0; i < 16; i++) {
+      const state = createTerrainState();
+      const pilgrim = state.pilgrims[0];
+      assertWalkableSpawn(pilgrim);
+      assert.ok(dist(centerOf(pilgrim), centerOf(state.wolf)) >= LOCK_RANGE);
+    }
+  });
+
+  it('does not always restart the opening pilgrim on the same patrol corner', () => {
+    const state = createTerrainState();
+    const spots = new Set();
+    for (let i = 0; i < 24; i++) {
+      resetMatch(state);
+      spots.add(spawnKey(state.pilgrims[0]));
+    }
+    assert.ok(spots.size > 1);
+  });
+
+  it('spawns a replacement pilgrim on a walkable spot away from the fight', () => {
+    const spots = new Set();
+    for (let i = 0; i < 8; i++) {
+      const state = createTerrainState();
+      const spawned = killLivingPilgrimAndWaitForSpawn(state);
+      assert.ok(spawned);
+      assertWalkableSpawn(spawned);
+      spots.add(spawnKey(spawned));
+      const threats = [state.wolf, ...state.pack.filter((member) => !member.dead)];
+      threats.forEach((threat) => {
+        assert.ok(dist(centerOf(spawned), centerOf(threat)) >= LOCK_RANGE);
+      });
+    }
+    assert.ok(spots.size > 1);
+    assert.equal(
+      [...spots].every((spot) => PATROL.some((corner) => `${corner.x},${corner.y}` === spot)),
+      false,
+    );
   });
 });

@@ -1,6 +1,6 @@
 import { dist, facingToward } from '../../lib/geometry.js';
 import { centerOf, createPackWolf, createPilgrim, createWolf, setAnim } from './actors.js';
-import { bulletHitsTree, hasLineOfSight, resolveMove, tryStep } from './collision.js';
+import { bulletHitsTree, hasLineOfSight, hitsTrunk, resolveMove, tryStep } from './collision.js';
 import {
   ALARM_KILLS,
   ALARM_PILGRIMS,
@@ -28,6 +28,7 @@ import {
   SPAWN_DELAY,
   SPAWN_GRACE,
   SPEED,
+  SPRITE,
   STARTING_PILGRIMS,
   SUSPICION_KILLS,
   SUSPICIOUS_PILGRIMS,
@@ -37,9 +38,9 @@ import {
 } from './constants.js';
 
 export function createTerrainState() {
-  return {
+  const state = {
     wolf: createWolf(),
-    pilgrims: [createPilgrim()],
+    pilgrims: [],
     pack: [],
     bullets: [],
     pendingSpawns: [],
@@ -49,17 +50,19 @@ export function createTerrainState() {
     lastTime: 0,
     paused: false,
   };
+  state.pilgrims = [createOpeningPilgrim(state)];
+  return state;
 }
 
 export function resetMatch(state) {
   Object.assign(state.wolf, createWolf());
-  state.pilgrims = [createPilgrim()];
   state.pack = [];
   state.bullets.length = 0;
   state.pendingSpawns.length = 0;
   state.pilgrimKills = 0;
   state.lastTime = 0;
   state.paused = false;
+  state.pilgrims = [createOpeningPilgrim(state)];
 }
 
 export function setMatchPaused(state, paused) {
@@ -176,28 +179,75 @@ function queueReplacementSpawns(state) {
   }
 }
 
-function spawnReplacementPilgrim(state) {
-  if (livingPilgrims(state).length >= desiredPilgrimCount(state)) return;
-  let best = PATROL[0];
-  let bestScore = -1;
-  PATROL.forEach((spot) => {
-    const point = { x: spot.x + 32, y: spot.y + 32 };
-    let nearestThreat = dist(centerOf(state.wolf), point);
-    state.pack.forEach((member) => {
-      if (!member.dead) {
-        nearestThreat = Math.min(nearestThreat, dist(centerOf(member), point));
-      }
-    });
-    livingPilgrims(state).forEach((pilgrim) => {
-      nearestThreat = Math.min(nearestThreat, dist(centerOf(pilgrim), point));
-    });
-    if (nearestThreat > bestScore) {
-      bestScore = nearestThreat;
-      best = spot;
+const SPAWN_SAMPLES = 32;
+
+function isWalkableSpawn(x, y) {
+  return x >= 0 && y >= 0 && x <= MAP_W - SPRITE && y <= MAP_H - SPRITE && !hitsTrunk({ x, y });
+}
+
+function nearestThreatDistance(state, x, y) {
+  const point = { x: x + SPRITE / 2, y: y + SPRITE / 2 };
+  let nearest = Infinity;
+  if (!state.wolf.dead) nearest = Math.min(nearest, dist(centerOf(state.wolf), point));
+  state.pack.forEach((member) => {
+    if (!member.dead) nearest = Math.min(nearest, dist(centerOf(member), point));
+  });
+  livingPilgrims(state).forEach((pilgrim) => {
+    nearest = Math.min(nearest, dist(centerOf(pilgrim), point));
+  });
+  return nearest;
+}
+
+function nearestWaypoint(x, y) {
+  let best = 0;
+  let bestDist = Infinity;
+  PATROL.forEach((spot, index) => {
+    const gap = Math.hypot(spot.x - x, spot.y - y);
+    if (gap < bestDist) {
+      bestDist = gap;
+      best = index;
     }
   });
-  const waypoint = (PATROL.indexOf(best) + 1) % PATROL.length;
-  const spawned = createPilgrim(best.x, best.y, waypoint);
+  return best;
+}
+
+function considerSpawnCandidate(state, x, y, bag) {
+  if (!isWalkableSpawn(x, y)) return;
+  const score = nearestThreatDistance(state, x, y);
+  if (score > bag.farthestScore) {
+    bag.farthestScore = score;
+    bag.farthest = { x, y };
+  }
+  if (score >= LOCK_RANGE) bag.candidates.push({ x, y });
+}
+
+function pickSpawnSpot(state) {
+  const bag = { candidates: [], farthest: null, farthestScore: -1 };
+  for (let i = 0; i < SPAWN_SAMPLES; i++) {
+    considerSpawnCandidate(
+      state,
+      Math.random() * (MAP_W - SPRITE),
+      Math.random() * (MAP_H - SPRITE),
+      bag,
+    );
+  }
+  if (!bag.farthest) {
+    PATROL.forEach((spot) => considerSpawnCandidate(state, spot.x, spot.y, bag));
+  }
+  const pool = bag.candidates.length ? bag.candidates : bag.farthest ? [bag.farthest] : [PATROL[0]];
+  const chosen = pool[Math.floor(Math.random() * pool.length)];
+  return { x: chosen.x, y: chosen.y, waypoint: nearestWaypoint(chosen.x, chosen.y) };
+}
+
+function createOpeningPilgrim(state) {
+  const spot = pickSpawnSpot(state);
+  return createPilgrim(spot.x, spot.y, spot.waypoint);
+}
+
+function spawnReplacementPilgrim(state) {
+  if (livingPilgrims(state).length >= desiredPilgrimCount(state)) return;
+  const spot = pickSpawnSpot(state);
+  const spawned = createPilgrim(spot.x, spot.y, spot.waypoint);
   spawned.spawnGrace = SPAWN_GRACE;
   state.pilgrims.push(spawned);
 }

@@ -1,6 +1,13 @@
 import { dist, facingToward } from '../../lib/geometry.js';
 import { centerOf, createPackWolf, createPilgrim, createWolf, setAnim } from './actors.js';
-import { bulletHitsTree, hasLineOfSight, hitsTrunk, resolveMove, tryStep } from './collision.js';
+import {
+  bulletHitsTree,
+  hasLineOfSight,
+  hitsTrunk,
+  resolveMove,
+  treeCoversPlayer,
+  tryStep,
+} from './collision.js';
 import {
   ALARM_KILLS,
   ALARM_PILGRIMS,
@@ -34,6 +41,7 @@ import {
   SUSPICIOUS_PILGRIMS,
   TRANSFORM_FPS,
   TREES,
+  VIEW_SPAN_Y,
   WALK_FPS,
 } from './constants.js';
 
@@ -181,8 +189,22 @@ function queueReplacementSpawns(state) {
 
 const SPAWN_SAMPLES = 32;
 
+function cameraYForWolf(wolf) {
+  const focusY = wolf.y + SPRITE / 2;
+  return Math.max(0, Math.min(MAP_H - VIEW_SPAN_Y, focusY - VIEW_SPAN_Y / 2));
+}
+
+function isInViewSpawn(state, y) {
+  const cameraY = cameraYForWolf(state.wolf);
+  return y >= cameraY && y + SPRITE <= cameraY + VIEW_SPAN_Y;
+}
+
 function isWalkableSpawn(x, y) {
   return x >= 0 && y >= 0 && x <= MAP_W - SPRITE && y <= MAP_H - SPRITE && !hitsTrunk({ x, y });
+}
+
+function isUncoveredSpawn(x, y) {
+  return !TREES.some((tree) => treeCoversPlayer({ x, y, dead: false }, tree));
 }
 
 function nearestThreatDistance(state, x, y) {
@@ -212,7 +234,7 @@ function nearestWaypoint(x, y) {
 }
 
 function considerSpawnCandidate(state, x, y, bag) {
-  if (!isWalkableSpawn(x, y)) return;
+  if (!isWalkableSpawn(x, y) || !isInViewSpawn(state, y) || !isUncoveredSpawn(x, y)) return;
   const score = nearestThreatDistance(state, x, y);
   if (score > bag.farthestScore) {
     bag.farthestScore = score;
@@ -223,11 +245,14 @@ function considerSpawnCandidate(state, x, y, bag) {
 
 function pickSpawnSpot(state) {
   const bag = { candidates: [], farthest: null, farthestScore: -1 };
+  const cameraY = cameraYForWolf(state.wolf);
+  const minY = cameraY;
+  const maxY = Math.min(MAP_H - SPRITE, cameraY + VIEW_SPAN_Y - SPRITE);
   for (let i = 0; i < SPAWN_SAMPLES; i++) {
     considerSpawnCandidate(
       state,
       Math.random() * (MAP_W - SPRITE),
-      Math.random() * (MAP_H - SPRITE),
+      minY + Math.random() * (maxY - minY),
       bag,
     );
   }

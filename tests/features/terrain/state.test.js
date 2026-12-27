@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { centerOf } from '../../../src/features/terrain/actors.js';
-import { hitsTrunk } from '../../../src/features/terrain/collision.js';
+import { hitsTrunk, treeCoversPlayer } from '../../../src/features/terrain/collision.js';
 import {
   LOCK_RANGE,
   MAP_H,
   MAP_W,
   PATROL,
   SPRITE,
+  TREES,
+  VIEW_SPAN_Y,
 } from '../../../src/features/terrain/constants.js';
 import { dist } from '../../../src/lib/geometry.js';
 import {
@@ -30,6 +32,24 @@ function assertWalkableSpawn(pilgrim) {
   assert.ok(pilgrim.x <= MAP_W - SPRITE);
   assert.ok(pilgrim.y <= MAP_H - SPRITE);
   assert.equal(hitsTrunk(pilgrim), false);
+}
+
+function startingCameraY(wolf) {
+  const focusY = wolf.y + SPRITE / 2;
+  return Math.max(0, Math.min(MAP_H - VIEW_SPAN_Y, focusY - VIEW_SPAN_Y / 2));
+}
+
+function assertSpawnInView(pilgrim, wolf) {
+  const cameraY = startingCameraY(wolf);
+  assert.ok(pilgrim.y >= cameraY);
+  assert.ok(pilgrim.y + SPRITE <= cameraY + VIEW_SPAN_Y);
+}
+
+function assertSpawnUncovered(pilgrim) {
+  assert.equal(
+    TREES.some((tree) => treeCoversPlayer(pilgrim, tree)),
+    false,
+  );
 }
 
 function livingPilgrim(state) {
@@ -119,6 +139,35 @@ describe('terrain state', () => {
       const pilgrim = state.pilgrims[0];
       assertWalkableSpawn(pilgrim);
       assert.ok(dist(centerOf(pilgrim), centerOf(state.wolf)) >= LOCK_RANGE);
+    }
+  });
+
+  it('starts the opening pilgrim inside the starting camera view', () => {
+    for (let i = 0; i < 24; i++) {
+      const state = createTerrainState();
+      assertSpawnInView(state.pilgrims[0], state.wolf);
+    }
+  });
+
+  it('restarts the opening pilgrim inside the starting camera view', () => {
+    const state = createTerrainState();
+    for (let i = 0; i < 24; i++) {
+      resetMatch(state);
+      assertSpawnInView(state.pilgrims[0], state.wolf);
+    }
+  });
+
+  it('starts the opening pilgrim where a tree canopy does not hide them', () => {
+    for (let i = 0; i < 24; i++) {
+      assertSpawnUncovered(createTerrainState().pilgrims[0]);
+    }
+  });
+
+  it('restarts the opening pilgrim where a tree canopy does not hide them', () => {
+    const state = createTerrainState();
+    for (let i = 0; i < 24; i++) {
+      resetMatch(state);
+      assertSpawnUncovered(state.pilgrims[0]);
     }
   });
 

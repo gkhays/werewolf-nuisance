@@ -31,9 +31,16 @@ export const PACK_CAP = 5;
 export const GRAY_PACK_CAP = PACK_CAP;
 export const SUSPICION_KILLS = 3;
 export const ALARM_KILLS = 10;
+export const HUNTER_KILLS = 20;
 export const STARTING_PILGRIMS = 1;
 export const SUSPICIOUS_PILGRIMS = 2;
 export const ALARM_PILGRIMS = 5;
+export const HUNTER_HEALTH = 3;
+export const HUNTER_SPEED = SPRITE * 1.25;
+export const HUNTER_LOCK_RANGE = 34;
+export const HUNTER_AIM_TIME = 0.7;
+export const HUNTER_BULLET_SPEED = SPRITE * 4.4;
+export const HUNTER_HURT_TIME = 0.28;
 export const GHOST_FPS = 6;
 export const GHOST_DURATION = 1.8;
 export const GHOST_RISE = 28;
@@ -73,6 +80,10 @@ export const ASSET_PATHS = {
   werewolfFemaleDeath: './assets/werewolf-female/werewolf-female-death-sheet.png',
   pilgrim: './assets/pilgrim/pilgrim-sheet.png',
   pilgrimFemale: './assets/pilgrim-female/pilgrim-female-sheet.png',
+  hunter: './assets/hunter/hunter-sheet.png',
+  hunterDeath: './assets/hunter/hunter-death-sheet.png',
+  hunterFemale: './assets/hunter-female/hunter-female-sheet.png',
+  hunterFemaleDeath: './assets/hunter-female/hunter-female-death-sheet.png',
   transform: './assets/pilgrim/pilgrim-transform-sheet.png',
   transformFemale: './assets/pilgrim-female/pilgrim-female-transform-sheet.png',
   ghost: './assets/pilgrim/ghost-sheet.png',

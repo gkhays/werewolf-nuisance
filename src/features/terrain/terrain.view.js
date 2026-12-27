@@ -64,6 +64,43 @@ export function createTerrainView({ ctx, statusEl, images }) {
     return 6 + pilgrim.frame;
   }
 
+  function hunterSheetCol(hunter) {
+    if (hunter.anim === 'idle' || hunter.anim === 'hurt') return hunter.frame;
+    if (hunter.anim === 'walk') return 2 + hunter.frame;
+    if (hunter.anim === 'attack') return 6 + hunter.frame;
+    return 10 + hunter.frame;
+  }
+
+  function drawHunter(state, hunter) {
+    const female = (hunter.variant ?? 'male') === 'female';
+    const flashing = hunter.hurtTime > 0 && !hunter.dead;
+    if (flashing) {
+      ctx.save();
+      ctx.shadowColor = 'rgba(230, 48, 48, 0.95)';
+      ctx.shadowBlur = 10;
+    }
+    if (hunter.anim === 'death' || hunter.dead) {
+      drawSheetFrame(
+        state,
+        female ? images.hunterFemaleDeath : images.hunterDeath,
+        hunter.frame,
+        DIR_ROW[hunter.facing],
+        hunter.x,
+        hunter.y,
+      );
+    } else {
+      drawSheetFrame(
+        state,
+        female ? images.hunterFemale : images.hunter,
+        hunterSheetCol(hunter),
+        DIR_ROW[hunter.facing],
+        hunter.x,
+        hunter.y,
+      );
+    }
+    if (flashing) ctx.restore();
+  }
+
   function drawTree(state, tree) {
     if (treeCoversPlayer(state.wolf, tree)) ctx.globalAlpha = 0.42;
     ctx.drawImage(
@@ -267,6 +304,9 @@ export function createTerrainView({ ctx, statusEl, images }) {
       ...state.pilgrims
         .filter((pilgrim) => pilgrim.phase !== 'ghost')
         .map((pilgrim) => ({ y: pilgrim.y + SPRITE, draw: () => drawPilgrim(state, pilgrim) })),
+      ...(state.hunter
+        ? [{ y: state.hunter.y + SPRITE, draw: () => drawHunter(state, state.hunter) }]
+        : []),
       ...TREES.map((tree) => ({ y: tree.y + TREE_H, draw: () => drawTree(state, tree) })),
     ].sort((a, b) => a.y - b.y);
     actors.forEach((actor) => actor.draw());

@@ -1,4 +1,6 @@
-# Werewolf sprite proof of concept
+# Werewolf Nuisance
+
+A set of sprites and proof of concept.
 
 Vanilla HTML/CSS/JS proof of concept for a three-quarter top-down werewolf game. Frames are 64×64 pixel art with a transparent background.
 
